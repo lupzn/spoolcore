@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SpoolCore</string>
+    <string name="status_connecting">Connecting to your stock …</string>
+    <string name="switch_title">Switch stock?</string>
+    <string name="change_title">Connect another stock</string>
+    <string name="switch_message">The app is about to connect to this stock:\n%1$s</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Try again</string>
+    <string name="hint_address">Address of your stock in your home network:</string>
+    <string name="title_setup">Connect to your stock</string>
+    <string name="title_unreachable">Your stock is not reachable</string>
+    <string name="err_no_server">Enter the address your SpoolCore runs at in your home network. Or open your stock in this phone\'s browser and tap “Connect the app with this stock” there.</string>
+    <string name="err_no_key">The app does not have its key yet. Open it once on your home Wi-Fi, after that it works everywhere.</string>
+    <string name="err_bad_key">The app\'s key no longer fits. Open it once on your home Wi-Fi and it fetches the new one.</string>
+    <string name="err_no_answer">Your stock does not answer. Check that the phone is online and the server is running. On the road this only works if your stock is set up for it.</string>
+    <string name="chip_too_short">The spool was not at the phone long enough. Hold it still until it vibrates.</string>
+    <string name="chip_not_bambu">The NFC tag cannot be unlocked. This is probably not a Bambu Lab spool.</string>
+    <string name="chip_no_mifare">This is not a Bambu tag, or this phone cannot read this type of tag (MIFARE Classic).</string>
+    <string name="chip_unreadable">The NFC tag could not be read.</string>
+    <string name="watch_channel">Watching the printer</string>
+    <string name="watch_running">SpoolCore watches for spool changes</string>
+    <string name="changes_channel">Spool changes</string>
+    <string name="confirm">Confirm</string>
+</resources>

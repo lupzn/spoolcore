@@ -1,0 +1,149 @@
+blueprint:
+  name: "SpoolCore: report the printer state"
+  description: >-
+    Sends the state of a Bambu Lab printer (print status, grams per AMS slot, the spools in the AMS)
+    to your SpoolCore. The stock books the used filament after every print.
+    Needs the ha-bambulab integration and the rest_command from the SpoolCore repository.
+  domain: automation
+  source_url: https://github.com/lupzn/spoolcore/blob/main/homeassistant/blueprints/spoolcore.yaml
+  input:
+    server_url:
+      name: Address of your SpoolCore
+      description: "As Home Assistant reaches it, without a trailing slash. Example: http://192.168.1.50:3080"
+      selector:
+        text:
+    print_status:
+      name: Print status
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    print_progress:
+      name: Print progress
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    print_weight:
+      name: Print weight
+      description: The sensor whose attributes list the grams per AMS tray.
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    tray_1:
+      name: AMS slot 1
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    tray_2:
+      name: AMS slot 2
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    tray_3:
+      name: AMS slot 3
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    tray_4:
+      name: AMS slot 4
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    task_name:
+      name: Task name (optional)
+      default: ""
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    end_time:
+      name: End time (optional)
+      default: ""
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    active_tray:
+      name: Active tray (optional)
+      default: ""
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    external_spool:
+      name: External spool (optional)
+      default: ""
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+    external_spool_active:
+      name: External spool active (optional)
+      default: ""
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: binary_sensor }] } }
+    more_ams:
+      name: Further AMS units (optional, SpoolCore Pro)
+      description: >-
+        AMS 2 to 4 and AMS HT units, picked as devices. Their slots are found by themselves.
+        AMS 1 stays in the four slot fields above.
+      default: []
+      selector: { device: { multiple: true, filter: [{ integration: bambu_lab }] } }
+    external_spool_2:
+      name: Second external spool (optional, H2D, SpoolCore Pro)
+      default: ""
+      selector: { entity: { filter: [{ integration: bambu_lab, domain: sensor }] } }
+
+mode: queued
+max: 5
+
+variables:
+  server_url: !input server_url
+  e_status: !input print_status
+  e_progress: !input print_progress
+  e_weight: !input print_weight
+  e_tray_1: !input tray_1
+  e_tray_2: !input tray_2
+  e_tray_3: !input tray_3
+  e_tray_4: !input tray_4
+  e_task: !input task_name
+  e_end: !input end_time
+  e_active: !input active_tray
+  e_ext: !input external_spool
+  e_ext_active: !input external_spool_active
+  e_more_ams: !input more_ams
+  e_ext2: !input external_spool_2
+
+trigger:
+  - platform: state
+    entity_id:
+      - !input print_status
+      - !input print_progress
+      - !input print_weight
+      - !input tray_1
+      - !input tray_2
+      - !input tray_3
+      - !input tray_4
+  - platform: time_pattern
+    minutes: "/10"
+  - platform: homeassistant
+    event: start
+
+action:
+  - variables:
+      payload: >-
+        {% set ns = namespace(slots={}) %}
+        {% for k, e in [('ams1', e_tray_1), ('ams2', e_tray_2), ('ams3', e_tray_3), ('ams4', e_tray_4), ('ext', e_ext), ('ext2', e_ext2)] %}
+        {% set st = states[e] if e else none %}
+        {% if k != 'ext2' or st %}
+        {% set ns.slots = dict(ns.slots, **{k: dict(st.attributes if st else {}, state=(st.state if st else 'unavailable'))}) %}
+        {% endif %}
+        {% endfor %}
+        {# Further AMS units: the integration names the device ..._AMS_<n> (2 to 4, AMS HT from 128),
+           every tray sensor carries its slot number. #}
+        {% set us = namespace(units=[]) %}
+        {% for d in (e_more_ams if e_more_ams is list else ([e_more_ams] if e_more_ams else [])) %}
+        {% set n = ((device_attr(d, 'name') or '') | regex_findall('_AMS_(\\d+)$') | first | default('0')) | int(0) %}
+        {% set tr = namespace(trays={}) %}
+        {% for e in device_entities(d) %}
+        {% set st = states[e] %}
+        {% if st and e.startswith('sensor.') and st.attributes.slot is defined and st.attributes.tray_uuid is defined %}
+        {% set tr.trays = dict(tr.trays, **{(st.attributes.slot | string): dict(st.attributes, state=st.state)}) %}
+        {% endif %}
+        {% endfor %}
+        {% if n > 1 %}{% set us.units = us.units + [{'n': n, 'trays': tr.trays}] %}{% endif %}
+        {% endfor %}
+        {# The printer, so SpoolCore can tell several apart: its Home Assistant device and the name you gave it,
+           otherwise its model (the integration's own device name ends in the serial number). #}
+        {% set pd = device_id(e_status) %}
+        {% set pname = (device_attr(pd, 'name_by_user') or device_attr(pd, 'model') or '') if pd else '' %}
+        {% set w = states[e_weight] %}
+        {% set a = states[e_active] if e_active else none %}
+        {{ {
+        'printer': {'id': pd or '', 'name': pname},
+        'status': states(e_status), 'progress': states(e_progress),
+        'task': states(e_task) if e_task else '',
+        'weight': states(e_weight), 'weight_attrs': dict(w.attributes) if w else {},
+        'end': states(e_end) if e_end else '',
+        'active': dict(a.attributes) if a else {},
+        'ext_active': states(e_ext_active) if e_ext_active else 'off',
+        'slots': ns.slots,
+        'units': us.units
+        } | tojson }}
+  - service: rest_command.spoolcore_push
+    continue_on_error: true
+    data:
+      url: "{{ server_url | trim('/') }}/api/hook/printer"
+      payload: "{{ payload }}"

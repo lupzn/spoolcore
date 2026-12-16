@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lupzn_void">#060610</color>
+    <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/lupzn_void</item>
+        <item name="android:statusBarColor">@color/lupzn_void</item>
+        <item name="android:navigationBarColor">@color/lupzn_void</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

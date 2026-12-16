@@ -1,0 +1,11 @@
+# Add this to configuration.yaml (merge it into an existing "rest_command:" block if you have one),
+# then reload: Developer tools > YAML > "RESTful commands".
+rest_command:
+  spoolcore_push:
+    url: "{{ url }}"
+    method: POST
+    content_type: application/json
+    timeout: 6
+    # The automation hands over the printer state. Depending on its content Home Assistant passes it
+    # as text or as an object, so both are turned into JSON here.
+    payload: "{{ payload if payload is string else (payload | tojson) }}"

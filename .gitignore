@@ -1,0 +1,23 @@
+# Personal deployment, notes and secrets of the maintainer. Never published.
+/.private/
+/PRODUCT.md
+/DESIGN.md
+/docs/direction.md
+/.impeccable/
+
+# SpoolCore Pro: a separate, private repository (lupzn/spoolcore-pro), checked out here by the maintainer.
+/pro/
+
+# Built app, served by the web server but not versioned
+/web/app/*.apk
+
+# Runtime data
+/data/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+CLAUDE-SECURITY-*/
+
+# Windows helper of the maintainer with machine-specific paths
+/android/build.cmd

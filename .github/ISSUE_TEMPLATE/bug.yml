@@ -1,0 +1,22 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version (footer of the web app, or the Android app version)
+  - type: input
+    attributes:
+      label: Printer and AMS
+  - type: input
+    attributes:
+      label: Phone model and Android version (for the app or the chip reader)
+  - type: textarea
+    attributes:
+      label: Lines from data/app-log.jsonl around the time (chip scans only)
+      render: text

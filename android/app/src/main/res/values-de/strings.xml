@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_connecting">Verbinde mit dem Lager …</string>
+    <string name="change_title">Anderes Lager verbinden</string>
+    <string name="switch_title">Lager wechseln?</string>
+    <string name="switch_message">Die App soll sich mit diesem Lager verbinden:\n%1$s</string>
+    <string name="connect">Verbinden</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="retry">Nochmal versuchen</string>
+    <string name="hint_address">Adresse deines Lagers im Heimnetz:</string>
+    <string name="title_setup">Mit deinem Lager verbinden</string>
+    <string name="title_unreachable">Das Lager ist nicht erreichbar</string>
+    <string name="err_no_server">Trag die Adresse ein, unter der dein SpoolCore im Heimnetz läuft. Oder öffne das Lager im Browser dieses Handys und tippe dort auf „App mit diesem Lager verbinden“.</string>
+    <string name="err_no_key">Die App hat ihren Schlüssel noch nicht. Öffne sie einmal im Heim-WLAN, danach läuft sie überall.</string>
+    <string name="err_bad_key">Der Schlüssel der App passt nicht mehr. Öffne sie einmal im Heim-WLAN, dann holt sie sich den neuen.</string>
+    <string name="err_no_answer">Das Lager antwortet nicht. Prüf, ob das Handy Netz hat und ob der Server läuft. Von unterwegs geht es nur, wenn dein Lager dafür eingerichtet ist.</string>
+    <string name="chip_too_short">Die Rolle war zu kurz am Handy. Halt sie ruhig dran, bis es vibriert.</string>
+    <string name="chip_not_bambu">Der NFC-Tag lässt sich nicht entsperren. Das ist vermutlich keine Bambu-Lab-Rolle.</string>
+    <string name="chip_no_mifare">Das ist kein Bambu-Tag, oder dieses Handy kann diesen Tag-Typ (MIFARE Classic) nicht lesen.</string>
+    <string name="chip_unreadable">Der NFC-Tag konnte nicht ausgewertet werden.</string>
+    <string name="watch_channel">Druckerwache</string>
+    <string name="watch_running">SpoolCore achtet auf Rollenwechsel</string>
+    <string name="changes_channel">Rollenwechsel</string>
+    <string name="confirm">Bestätigen</string>
+</resources>

@@ -1,0 +1,77 @@
+[
+  {
+    "id": "lupzn_eryone_pla_silkblue_1000_175",
+    "manufacturer": "Eryone",
+    "name": "Silk Blue",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 187,
+    "spool_type": null,
+    "diameter": 1.75,
+    "color_hex": "2A5CC4",
+    "color_hexes": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": null,
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false
+  },
+  {
+    "id": "lupzn_teqstone_pla_transparent_1000_175",
+    "manufacturer": "TEQStone",
+    "name": "Transparent",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": null,
+    "spool_type": null,
+    "diameter": 1.75,
+    "color_hex": "E6EBF2",
+    "color_hexes": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      0,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": true,
+    "glow": false
+  },
+  {
+    "id": "lupzn_geeetech_pla_silkyroyalblue_1000_175",
+    "manufacturer": "GEEETECH",
+    "name": "Silky Royal Blue",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 180,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "1C39BB",
+    "color_hexes": null,
+    "extruder_temp": 205,
+    "extruder_temp_range": null,
+    "bed_temp": 60,
+    "bed_temp_range": null,
+    "finish": "glossy",
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false
+  }
+]

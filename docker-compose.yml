@@ -1,0 +1,38 @@
+# LUPZN SpoolCore with its Spoolman.   Start: docker compose up -d --build
+# Then open http://<this-server>:3080
+name: spoolcore
+services:
+  spoolman:
+    image: ghcr.io/donkie/spoolman:latest
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Berlin
+    volumes:
+      - spoolman-data:/home/app/.local/share/spoolman
+    # Spoolman's own interface, if you want it:
+    # ports:
+    #   - "7912:8000"
+
+  app:
+    build: .
+    image: ghcr.io/lupzn/spoolcore:latest
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Berlin
+      - SPOOLMAN_URL=http://spoolman:8000
+      # Language of this instance: names of new filaments in Spoolman, server messages (de or en):
+      - SPOOLCORE_LANG=en
+      # Access from outside your home network, see docs/remote-access.md:
+      # - PUBLIC_PORT=3082
+      # - PUBLIC_URL=https://spoolcore.example.org/
+    ports:
+      - "3080:3080"
+      # - "127.0.0.1:3082:3082"
+    volumes:
+      - app-data:/data
+    depends_on:
+      - spoolman
+
+volumes:
+  spoolman-data:
+  app-data:

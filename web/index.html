@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Texts are filled in by app.js from web/lang (data-i18n = element text, data-i18n-<attribute> = attribute). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SpoolCore · LUPZN</title>
+  <meta name="description" content="" data-i18n-content="meta.description">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#060610">
+  <script src="theme.js"></script>
+  <link rel="icon" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="preload" href="fonts/rajdhani-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#view" data-i18n="a11y.skip"></a>
+  <div class="shell" id="shell">
+    <nav class="rail" data-i18n-aria-label="nav.label">
+      <a class="brand" href="#/" data-i18n-aria-label="nav.home_label">
+        <img src="img/emblem-96.webp" width="44" height="44" alt="">
+        <span class="brand-text"><b>LUPZN</b><span>SpoolCore</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="#/" data-nav="lager"><svg class="ic"><use href="#i-lager"/></svg><span data-i18n="nav.stock"></span></a>
+        <a href="#/inventur" data-nav="inventur"><svg class="ic"><use href="#i-waage"/></svg><span data-i18n="nav.inventory"></span></a>
+        <a href="#/neu" data-nav="neu" class="nav-add"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="nav.add"></span></a>
+        <a href="#/drucker" data-nav="drucker"><svg class="ic"><use href="#i-drucker"/></svg><span data-i18n="nav.printer"></span></a>
+        <a href="#/leerspulen" data-nav="leerspulen"><svg class="ic"><use href="#i-leer"/></svg><span data-i18n="nav.empties"></span></a>
+      </div>
+      <div class="rail-end">
+        <div class="nav-links">
+          <a href="#/statistik" data-nav="statistik" hidden><svg class="ic"><use href="#i-stat"/></svg><span data-i18n="nav.stats"></span></a>
+          <a href="#/einstellungen" data-nav="einstellungen"><svg class="ic"><use href="#i-regler"/></svg><span data-i18n="nav.settings"></span></a>
+        </div>
+        <p class="rail-foot" id="railfoot"></p>
+        <div class="viewsw lang" role="group"></div>
+      </div>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+    <footer class="foot"><div class="viewsw lang" role="group"></div></footer>
+    <aside id="pult" data-i18n-aria-label="pult.label" hidden></aside>
+  </div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <dialog id="picker" aria-labelledby="picker-title"></dialog>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-lager" viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.6"/><circle cx="17" cy="7" r="3.6"/><circle cx="7" cy="17" r="3.6"/><circle cx="17" cy="17" r="3.6"/></symbol>
+      <symbol id="i-waage" viewBox="0 0 24 24"><path d="M4 9h16l-1.4 10.2a1 1 0 0 1-1 .8H6.4a1 1 0 0 1-1-.8L4 9Z"/><path d="M7 9a5 5 0 0 1 10 0"/><path d="M12 9l2.6-3"/></symbol>
+      <symbol id="i-drucker" viewBox="0 0 24 24"><path d="M4 4h16v9H4z"/><path d="M9 13v2.5l3 3 3-3V13"/><path d="M3 21h18"/></symbol>
+      <symbol id="i-leer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.8"/></symbol>
+      <symbol id="i-regler" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+      <symbol id="i-stat" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+      <symbol id="i-weiter" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24"><path d="M7 9a4.5 4.5 0 0 1 0 6M10.5 6.5a8 8 0 0 1 0 11M14 4a11.5 11.5 0 0 1 0 16M17.5 2.5a14 14 0 0 1 0 19"/></symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3L12 4Z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+    </defs>
+  </svg>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
