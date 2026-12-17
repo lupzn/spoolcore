@@ -1,5 +1,7 @@
 // Drucker: what sits in the AMS, which stock spool it is, and the booking log.
 import { h, icon, gr, num, pct, dateTime, clock, parseNum, api, toast, busy, pickSpool, put } from './ui.js';
+
+const BLUEPRINT = 'https://github.com/lupzn/spoolcore/blob/main/homeassistant/blueprints/spoolcore.yaml';
 import { t, tn } from './i18n.js';
 import { state, stock, spoolById, refreshSpools, refreshPrinter, drawSpool, drawReported, titleOf, nameOf, subOf, slotName, topBrand, isOpened, multiUnit, multiPrinter, printers, printerName, innerKey } from './core.js';
 
@@ -147,8 +149,6 @@ export function mount(root) {
       });
     } }, t(body.printer ? 'printer.forget_printer' : 'printer.forget_unit'));
   }
-  // A further printer that has not reported for a day can be removed; one that is only switched off overnight not yet.
-  const DAY = 24 * 3600 * 1000;
   const unitName = (p, name) => (multiPrinter() ? `${printerName(p)} · ${name}` : name);
   const prefixOf = (key) => key.slice(0, key.indexOf(':') + 1);
 
@@ -195,6 +195,105 @@ export function mount(root) {
       }) }, t('printer.use_instead', { name: nameOf(o, i) }))))));
   }
 
+  // SpoolCore Pro: remove any printer that is not printing. Its spools become free, the log stays.
+  function removeBtn(x) {
+    if (!state.pro?.active || x.printing) return null;
+    const name = printerName(x);
+    return h('button', { class: 'linkbtn quiet', type: 'button', onclick: (e) => {
+      if (!confirm(t('printer.remove_confirm', { name }))) return;
+      busy(e.currentTarget, async () => {
+        await api('POST', '/api/printer/remove', { printer: x.key || 'main' });
+        await Promise.all([refreshSpools(), refreshPrinter(), loadLan()]);
+        toast(t('printer.forgotten', { name }));
+        render();
+      });
+    } }, t('printer.remove'));
+  }
+
+  // Direct connections (only from the home network). One that has not reported yet has no printer section, so it
+  // shows here with its state and can be removed.
+  let lanList = [];
+  const loadLan = () => api('GET', '/api/printers/lan').then((l) => { lanList = Array.isArray(l) ? l : []; render(); }).catch(() => {});
+  const LAN_STATE = { connecting: 'set.lan_connecting', connected: 'set.lan_waiting', auth: 'set.lan_auth', lost: 'set.lan_lost' };
+  function pendingLan() {
+    const ids = new Set(printers().map((x) => x.id).filter(Boolean));
+    const list = lanList.filter((l) => !ids.has(l.printerId));
+    if (!list.length) return null;
+    return list.map((l) => h('div', { class: 'notice' }, icon('drucker'), h('div', { class: 'notice-body' },
+      h('p', {}, h('b', {}, l.name || l.host), ' · ', t(LAN_STATE[l.state] || 'set.lan_connecting')),
+      h('div', { class: 'rowline' }, h('button', { class: 'linkbtn quiet', type: 'button', onclick: (e) => {
+        if (!confirm(t('printer.remove_confirm', { name: l.name || l.host }))) return;
+        busy(e.currentTarget, async () => {
+          lanList = await api('DELETE', '/api/printers/lan/' + l.n);
+          await refreshPrinter();
+          toast(t('printer.forgotten', { name: l.name || l.host }));
+          render();
+        });
+      } }, t('printer.remove'))))));
+  }
+
+  // Add a printer: directly in the home network or through Home Assistant. The first printer is free, every
+  // further one needs SpoolCore Pro.
+  const hasAny = (p) => !!(p.seenAt || p.others?.length);
+  function addRow(p) {
+    if (hasAny(p) && !state.pro?.active) {
+      return state.pro?.available ? h('p', { class: 'hint add-pro' }, t('printer.add_pro'), ' ', unlock()) : null;
+    }
+    return h('div', { class: 'tools' }, h('button', { class: 'btn', type: 'button', onclick: () => openAdd() }, icon('plus'), t('printer.add')));
+  }
+  function openAdd() {
+    const dlg = document.querySelector('#picker');
+    const typed = { host: '', serial: '', code: '', name: '' };
+    let mode = 'lan', error = '';
+    const close = () => dlg.close();
+    const done = async (msg) => { close(); await Promise.all([refreshSpools(), refreshPrinter()]); toast(msg); render(); };
+    const field = (id, key, label, attrs, note) => h('div', { class: 'field' }, h('label', { for: id }, label),
+      h('input', { id, value: typed[key], autocomplete: 'off', spellcheck: 'false', oninput: (ev) => { typed[key] = ev.target.value; }, ...attrs }),
+      note ? h('small', {}, note) : null);
+    const lanBody = () => h('form', { class: 'set-lan-form add-form', onsubmit: (ev) => {
+      ev.preventDefault();
+      busy(ev.submitter || ev.target.querySelector('[type=submit]'), async () => {
+        try {
+          const st = await api('POST', '/api/printers/lan', { ...typed });
+          await done(t('printer.added', { name: st.name || typed.host }));
+          loadLan();
+        } catch (e) { error = e.message; draw(); }
+      });
+    } },
+      h('p', { class: 'hint' }, t('printer.add_lan_text')),
+      field('add-host', 'host', t('set.lan_host'), { type: 'text', inputmode: 'url', required: true, placeholder: t('set.lan_host_ph') }),
+      field('add-serial', 'serial', t('set.lan_serial'), { type: 'text', autocapitalize: 'characters', required: true }, t('set.lan_serial_hint')),
+      field('add-code', 'code', t('set.lan_code'), { type: 'password', autocomplete: 'new-password', required: true }, t('set.lan_code_hint')),
+      field('add-name', 'name', t('set.lan_name'), { type: 'text', maxlength: 40, placeholder: t('set.lan_name_ph') }),
+      h('div', { 'aria-live': 'polite' }, error ? h('p', { class: 'set-result bad' }, error) : null),
+      h('p', {}, h('button', { class: 'btn primary', type: 'submit' }, t('set.lan_connect'))));
+    const haBody = () => {
+      const ignored = state.printer?.ignored || [];
+      return h('div', { class: 'add-ha' },
+        h('ol', { class: 'add-steps' }, t('printer.add_ha_steps').split('\n').map((x) => h('li', {}, x))),
+        h('p', {}, h('a', { class: 'btn', href: BLUEPRINT, target: '_blank', rel: 'noopener' }, t('printer.add_ha_link'))),
+        ignored.length ? h('section', { class: 'add-ignored' }, h('h3', {}, t('printer.removed_title')),
+          ignored.map((x) => h('div', { class: 'rowline' }, h('span', {}, x.name || t('printer.nameless', { n: '' }).trim()),
+            h('button', { class: 'btn small', type: 'button', onclick: (e) => busy(e.currentTarget, async () => {
+              await api('POST', '/api/printer/readd', { id: x.id });
+              await done(t('printer.readded', { name: x.name || '' }));
+            }) }, t('printer.readd'))))) : null);
+    };
+    const tab = (m, label) => h('button', { class: 'btn small' + (mode === m ? ' primary' : ''), type: 'button', 'aria-pressed': String(mode === m),
+      onclick: () => { mode = m; error = ''; draw(); } }, label);
+    function draw() {
+      dlg.replaceChildren(
+        h('div', { class: 'dlg-head' }, h('h2', { id: 'picker-title' }, t('printer.add')), h('button', { class: 'iconbtn', type: 'button', 'aria-label': t('a11y.close'), onclick: close }, icon('x'))),
+        h('div', { class: 'dlg-tools rowline', role: 'group', 'aria-label': t('printer.add_how') }, tab('lan', t('printer.add_lan')), tab('ha', t('printer.add_ha'))),
+        h('div', { class: 'dlg-list add-body' }, mode === 'lan' ? lanBody() : haBody()));
+    }
+    dlg.oncancel = (e) => { e.preventDefault(); close(); };
+    dlg.onclick = (e) => { if (e.target === dlg) close(); };
+    draw();
+    dlg.showModal();
+    dlg.querySelector('#add-host')?.focus();
+  }
+
   function render() {
     const p = state.printer;
     if (!state.loaded || !p) { put(root, topBrand(), h('h1', {}, t('nav.printer')), h('div', { class: 'skel s-strip', style: 'margin-top:20px' })); return; }
@@ -202,13 +301,14 @@ export function mount(root) {
     // Several printers (SpoolCore Pro): a section per printer under its name.
     const body = multiPrinter()
       ? printers().map((x) => h('section', { class: 'printer-block', 'aria-label': printerName(x) },
-        h('div', { class: 'group-head printer-head' }, h('h2', {}, printerName(x)),
-          x.key && !x.printing && (!x.seenAt || Date.now() - x.seenAt > DAY) ? forgetBtn(printerName(x), 'printer.forget_printer_confirm', { printer: x.key }) : null),
+        h('div', { class: 'group-head printer-head' }, h('h2', {}, printerName(x)), removeBtn(x)),
         statusOf(x), moreOf(x), slotsOf(x, 3)))
-      : [statusOf(p), moreOf(p), slotsOf(p, 2)];
+      : [state.pro?.active && p.seenAt ? h('div', { class: 'group-head printer-head' }, h('h2', {}, printerName(p)), removeBtn(p)) : null,
+        statusOf(p), moreOf(p), slotsOf(p, 2)];
     put(root, topBrand(),
-      h('header', { class: 'pagehead' }, h('div', {}, h('h1', {}, t('nav.printer')), h('p', { class: 'sum' }, t('printer.sum')))),
+      h('header', { class: 'pagehead' }, h('div', {}, h('h1', {}, t('nav.printer')), h('p', { class: 'sum' }, t('printer.sum'))), addRow(p)),
       unmanagedOf(p),
+      pendingLan(),
       changesOf(p),
       body,
       h('section', { class: 'section page-narrow' }, h('h2', {}, t('log.title')),
@@ -218,6 +318,7 @@ export function mount(root) {
   }
 
   render();
+  loadLan();
   return {
     update() {
       const a = document.activeElement;

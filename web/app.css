@@ -852,3 +852,10 @@ dialog[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); anim
 .change-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .change-pick .btn { display: inline-flex; align-items: center; gap: 6px; }
 .change .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* add printer (printer page dialog) */
+.add-body { padding: 4px 20px 18px; gap: 14px; }
+.add-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; color: var(--text); }
+.add-ignored h3 { font-size: 1rem; margin: 14px 0 8px; color: var(--muted); }
+.add-ignored .rowline { justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.add-pro { margin-left: auto; align-self: center; }

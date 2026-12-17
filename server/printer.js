@@ -470,7 +470,7 @@ function viewOf(ctx, lang) {
   const multi = keys.some((k) => groupOf(k) !== 'ams1' && groupOf(k) !== 'ext');
   const rest = job ? job.weight - sum : 0;
   return {
-    key: p.key || null, name: p.name || null,
+    id: p.id || null, key: p.key || null, name: p.name || null,
     connected: !!p.seenAt, seenAt: p.seenAt, stale: !p.seenAt || Date.now() - p.seenAt > 25 * 60 * 1000, on: isOn(p),
     status: s?.status || null, printing: !!s && ACTIVE.has(s.status), progress: s?.progress ?? null, task: s?.task || null,
     weight: s?.weight ?? null, end: s?.end || null, more: s?.more || 0,

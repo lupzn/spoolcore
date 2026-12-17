@@ -612,3 +612,10 @@ test('a printer removed while Pro was active can be taken back without it', () =
   assert.deepEqual(P.printerView().ignored, []);
   assert.throws(() => P.readdPrinter('dev-a1'), { status: 404 });
 });
+
+proTest('the printer page sees each printer id, to match a direct connection that has not reported yet', () => withPro(async () => {
+  await P.ingest(report({ printer: A1 }));
+  await P.ingest(report({ printer: X1 }));
+  assert.equal(P.printerView().id, 'dev-a1');
+  assert.equal(P.printerView().others[0].id, 'dev-x1');
+}));
