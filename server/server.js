@@ -7,10 +7,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { db, save, flush, nextId, slotOf, BUNDLED_EMPTIES, DATA_DIR } from './store.js';
 import { sm, listSpools, getSpool, tagOf, ensureTagField, setTag } from './spoolman.js';
 import { initCatalog, searchCatalog, catalogEntry, catalogMeta, colorFamily, familyLabel, findBambuNear, nameOf, storeNameOf, catalogNames, pub } from './catalog.js';
-import { ingest, printerView, assignSlot, applyLogItem, undoLogItem, rematchSlots, logView, taskName, extendPrinter, managed, useInstead, forget, slotChangesView, resolveSlotChange } from './printer.js';
+import { ingest, printerView, assignSlot, applyLogItem, undoLogItem, rematchSlots, logView, taskName, extendPrinter, managed, useInstead, forget, removePrinter, readdPrinter, hasPrinter, slotChangesView, resolveSlotChange } from './printer.js';
 import { INSTANCE_LANG, requestLang, tr, fail, errorText, isDefaultText } from './i18n.js';
 import { openPro } from './pro.js';
-import { openLan } from './lan.js';
+import { openLans } from './lans.js';
 
 const PORT = Number(process.env.PORT || 3080);
 // Second port for access from outside (behind Tailscale Funnel). 0 = off.
@@ -399,9 +399,19 @@ on('GET', '/api/catalog/entry', (p, b, url, lang) => {
 
 on('GET', '/api/printer', (p, b, url, lang) => printerView(lang));
 // The direct LAN connection (settings card). Only from the home network: it carries the printer's access code.
-on('GET', '/api/lan', () => lan.status(), { lan: true });
-on('PUT', '/api/lan', (p, b) => lan.save(b), { lan: true });
-on('DELETE', '/api/lan', () => lan.remove(), { lan: true });
+on('GET', '/api/lan', () => lans.first.status(), { lan: true });
+on('PUT', '/api/lan', (p, b) => lans.first.save(b), { lan: true });
+on('DELETE', '/api/lan', () => lans.first.remove(), { lan: true });
+// Printers connected directly, added on the printer page. The first one is free, every further one needs Pro.
+on('GET', '/api/printers/lan', () => lans.list(), { lan: true });
+on('POST', '/api/printers/lan', (p, b) => {
+  if (!pro.active() && (hasPrinter() || lans.list().length)) throw fail(402, 'err.pro_required');
+  const st = lans.add(b);
+  // A printer removed earlier and now connected again is meant to come back.
+  if (printerView().ignored.some((x) => x.id === st.printerId)) readdPrinter(st.printerId);
+  return st;
+}, { lan: true });
+on('DELETE', '/api/printers/lan/:n', ({ n }) => { lans.remove(Number(n)); return lans.list(); }, { lan: true });
 on('PUT', '/api/slots/:key', async ({ key }, b, url, lang) => {
   if (b.spoolId != null) await getSpool(Number(b.spoolId));
   await assignSlot(decodeURIComponent(key), b.spoolId == null ? null : Number(b.spoolId));
@@ -418,6 +428,13 @@ on('POST', '/api/slot-changes/:id', async ({ id }, b, url, lang) => {
 on('POST', '/api/printer/use', (p, b, url, lang) => { useInstead(String(b.id || '')); return printerView(lang); });
 // SpoolCore Pro: forget an AMS unit ({group: 'ams2'}, 'p2:ht1') or a further printer ({printer: 'p2'}) that is gone.
 on('POST', '/api/printer/forget', (p, b, url, lang) => { forget({ printer: b.printer ? String(b.printer) : null, group: b.group ? String(b.group) : null }); return printerView(lang); });
+// SpoolCore Pro: remove any printer ({printer: 'main' | 'p2'}), its direct connection with it, and take one back.
+on('POST', '/api/printer/remove', (p, b, url, lang) => {
+  const { id } = removePrinter(String(b.printer || ''));
+  if (id) lans.removePrinter(id);
+  return printerView(lang);
+});
+on('POST', '/api/printer/readd', (p, b, url, lang) => { readdPrinter(String(b.id || '')); return printerView(lang); });
 on('POST', '/api/hook/printer', async (p, b) => { await ingest(b); return { ok: true }; });
 
 // ---------- NFC: a Bambu Lab chip read by the Android app ----------
@@ -554,7 +571,8 @@ const lanTrace = process.env.SPOOLCORE_LAN_TRACE ? (msg) => {
   traced += line.length;
   try { fs.appendFileSync(TRACE_FILE, line); } catch {} // in order; the printer sends about one message a second
 } : null;
-const lan = openLan(DATA_DIR, {
+const lans = openLans(DATA_DIR, {
+  more: () => pro.active(),
   trace: lanTrace,
   onReport: (body) => ingest(body).catch((e) => console.error('lan', e.message)),
   log: (key, vars, isError) => (isError ? console.error : console.log)(tr(INSTANCE_LANG, key, vars)),
@@ -563,4 +581,4 @@ await initCatalog();
 ensureTagField().catch((e) => console.error(tr(INSTANCE_LANG, 'log.tag_field'), e.message));
 http.createServer(handler(false)).listen(PORT, () => console.log(tr(INSTANCE_LANG, 'log.listening', { port: PORT })));
 if (PUBLIC_PORT) http.createServer(handler(true)).listen(PUBLIC_PORT, () => console.log(tr(INSTANCE_LANG, 'log.public', { port: PUBLIC_PORT })));
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { lan.stop(); flush(); } catch {} process.exit(0); });
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { lans.stop(); flush(); } catch {} process.exit(0); });

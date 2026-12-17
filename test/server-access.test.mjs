@@ -94,6 +94,8 @@ test('the direct printer connection answers only in the home network: it holds t
   await withServer(async ({ call, key }) => {
     assert.deepEqual(JSON.parse((await call('/api/lan')).text), { source: null, state: 'off' });
     assert.equal((await call('/api/lan', { 'x-spoolcore-key': key }, true)).status, 404);
+    assert.deepEqual(JSON.parse((await call('/api/printers/lan')).text), []);
+    assert.equal((await call('/api/printers/lan', { 'x-spoolcore-key': key }, true)).status, 404);
   });
 });
 
