@@ -4,7 +4,7 @@
 // The access code never leaves the server again; the page sees the serial number's last four characters only.
 import fs from 'node:fs';
 import path from 'node:path';
-import { watchPrinter } from './bambu-lan.js';
+import { watchPrinter, printerId } from './bambu-lan.js';
 import { fail } from './i18n.js';
 
 const HOST = /^[A-Za-z0-9.-]{1,253}$|^\[?[0-9A-Fa-f:]{2,39}\]?$/;
@@ -31,8 +31,10 @@ function fromEnv(env) {
 
 // onReport gets every report in the blueprint's format; log(key, vars, isError) words what happens in the server log.
 // trace(msg), if given, gets every raw message from the printer (diagnostics for printers nobody has tested yet).
-export function openLan(dataDir, { env = process.env, watch = watchPrinter, onReport = () => {}, log = () => {}, trace = null } = {}) {
-  const file = path.join(dataDir, 'printer-lan.json');
+// file names the stored connection (further printers of SpoolCore Pro have their own, see lans.js); useEnv says
+// whether the BAMBU_* environment variables may set it (only the first connection).
+export function openLan(dataDir, { env = process.env, watch = watchPrinter, onReport = () => {}, log = () => {}, trace = null, file: name = 'printer-lan.json', useEnv = true } = {}) {
+  const file = path.join(dataDir, name);
   let cfg = null, source = null, run = null, state = 'off', seenAt = null, lost = false;
 
   const read = () => {
@@ -79,7 +81,7 @@ export function openLan(dataDir, { env = process.env, watch = watchPrinter, onRe
 
   function status() {
     if (!cfg) return { source: null, state: 'off' };
-    return { source, state, host: cfg.host, name: cfg.name || '', serial: '…' + cfg.serial.slice(-4), seenAt };
+    return { source, state, host: cfg.host, name: cfg.name || '', serial: '…' + cfg.serial.slice(-4), printerId: printerId(cfg.serial), seenAt };
   }
 
   function save(body) {
@@ -103,10 +105,12 @@ export function openLan(dataDir, { env = process.env, watch = watchPrinter, onRe
     return status();
   }
 
-  const fromEnvCfg = fromEnv(env);
+  const fromEnvCfg = useEnv ? fromEnv(env) : null;
   if (fromEnvCfg) { cfg = fromEnvCfg; source = 'env'; }
   else if ((cfg = read())) source = 'settings';
   start();
 
-  return { status, save, remove, stop: () => { run?.stop(); run = null; } };
+  // The full serial number, for the server only (lans.js refuses the same printer twice).
+  const serialOf = () => cfg?.serial || null;
+  return { status, save, remove, serialOf, stop: () => { run?.stop(); run = null; } };
 }

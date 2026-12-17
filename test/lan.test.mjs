@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openLan } from '../server/lan.js';
+import { printerId } from '../server/bambu-lan.js';
 
 function withDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spoolcore-lan-'));
@@ -37,7 +38,7 @@ test('saving connects, keeps the code out of everything the page sees, and survi
   const st = lan.save(GOOD);
   assert.equal(w.runs.length, 1);
   assert.deepEqual({ host: w.last().cfg.host, serial: w.last().cfg.serial, code: w.last().cfg.code, name: w.last().cfg.name }, { ...GOOD, serial: '01P00A000000001' });
-  assert.deepEqual(st, { source: 'settings', state: 'connecting', host: '192.0.2.10', name: 'A1', serial: '…0001', seenAt: null });
+  assert.deepEqual(st, { source: 'settings', state: 'connecting', host: '192.0.2.10', name: 'A1', serial: '…0001', printerId: printerId('01P00A000000001'), seenAt: null });
   assert.ok(!JSON.stringify(st).includes('ab12cd34'));
   const file = path.join(dir, 'printer-lan.json');
   if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
