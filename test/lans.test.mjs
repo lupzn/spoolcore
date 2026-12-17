@@ -79,3 +79,12 @@ test('a freed first place is used again before a new file', () => withDir((dir) 
   lans.remove(1);
   assert.equal(lans.add(GOOD).n, 1);
 }));
+
+test('a connection set by environment variables is left alone when its printer is removed', () => withDir((dir) => {
+  const w = fakeWatch();
+  const env = { BAMBU_HOST: '192.0.2.10', BAMBU_SERIAL: '01P00A000000001', BAMBU_ACCESS_CODE: 'ab12cd34' };
+  const lans = openLans(dir, { env, watch: w.watch, more: () => true });
+  assert.equal(lans.removePrinter(lans.list()[0].printerId), false);
+  assert.equal(w.runs[0].stopped, false);
+  assert.equal(lans.list()[0].source, 'env');
+}));

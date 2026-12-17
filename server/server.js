@@ -400,7 +400,11 @@ on('GET', '/api/catalog/entry', (p, b, url, lang) => {
 on('GET', '/api/printer', (p, b, url, lang) => printerView(lang));
 // The direct LAN connection (settings card). Only from the home network: it carries the printer's access code.
 on('GET', '/api/lan', () => lans.first.status(), { lan: true });
-on('PUT', '/api/lan', (p, b) => lans.first.save(b), { lan: true });
+on('PUT', '/api/lan', (p, b) => {
+  const st = lans.first.save(b);
+  if (printerView().ignored.some((x) => x.id === st.printerId)) readdPrinter(st.printerId);
+  return st;
+}, { lan: true });
 on('DELETE', '/api/lan', () => lans.first.remove(), { lan: true });
 // Printers connected directly, added on the printer page. The first one is free, every further one needs Pro.
 on('GET', '/api/printers/lan', () => lans.list(), { lan: true });
@@ -429,8 +433,8 @@ on('POST', '/api/printer/use', (p, b, url, lang) => { useInstead(String(b.id || 
 // SpoolCore Pro: forget an AMS unit ({group: 'ams2'}, 'p2:ht1') or a further printer ({printer: 'p2'}) that is gone.
 on('POST', '/api/printer/forget', (p, b, url, lang) => { forget({ printer: b.printer ? String(b.printer) : null, group: b.group ? String(b.group) : null }); return printerView(lang); });
 // SpoolCore Pro: remove any printer ({printer: 'main' | 'p2'}), its direct connection with it, and take one back.
-on('POST', '/api/printer/remove', (p, b, url, lang) => {
-  const { id } = removePrinter(String(b.printer || ''));
+on('POST', '/api/printer/remove', async (p, b, url, lang) => {
+  const { id } = await removePrinter(String(b.printer || ''));
   if (id) lans.removePrinter(id);
   return printerView(lang);
 });

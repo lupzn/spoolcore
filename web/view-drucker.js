@@ -221,7 +221,7 @@ export function mount(root) {
     if (!list.length) return null;
     return list.map((l) => h('div', { class: 'notice' }, icon('drucker'), h('div', { class: 'notice-body' },
       h('p', {}, h('b', {}, l.name || l.host), ' · ', t(LAN_STATE[l.state] || 'set.lan_connecting')),
-      h('div', { class: 'rowline' }, h('button', { class: 'linkbtn quiet', type: 'button', onclick: (e) => {
+      l.source === 'env' ? h('p', { class: 'hint' }, t('set.lan_env')) : h('div', { class: 'rowline' }, h('button', { class: 'linkbtn quiet', type: 'button', onclick: (e) => {
         if (!confirm(t('printer.remove_confirm', { name: l.name || l.host }))) return;
         busy(e.currentTarget, async () => {
           lanList = await api('DELETE', '/api/printers/lan/' + l.n);
@@ -230,6 +230,21 @@ export function mount(root) {
           render();
         });
       } }, t('printer.remove'))))));
+  }
+
+  // Printers removed from this page. Taking one back needs no Pro, so without it the list stands on the page.
+  function removedList(before = async () => {}) {
+    const ignored = state.printer?.ignored || [];
+    if (!ignored.length) return null;
+    return h('section', { class: 'add-ignored' }, h('h3', {}, t('printer.removed_title')),
+      ignored.map((x) => h('div', { class: 'rowline' }, h('span', {}, x.name || t('printer.nameless', { n: '' }).trim()),
+        h('button', { class: 'btn small', type: 'button', onclick: (e) => busy(e.currentTarget, async () => {
+          await api('POST', '/api/printer/readd', { id: x.id });
+          await before();
+          await Promise.all([refreshSpools(), refreshPrinter()]);
+          toast(t('printer.readded'));
+          render();
+        }) }, t('printer.readd')))));
   }
 
   // Add a printer: directly in the home network or through Home Assistant. The first printer is free, every
@@ -267,18 +282,10 @@ export function mount(root) {
       field('add-name', 'name', t('set.lan_name'), { type: 'text', maxlength: 40, placeholder: t('set.lan_name_ph') }),
       h('div', { 'aria-live': 'polite' }, error ? h('p', { class: 'set-result bad' }, error) : null),
       h('p', {}, h('button', { class: 'btn primary', type: 'submit' }, t('set.lan_connect'))));
-    const haBody = () => {
-      const ignored = state.printer?.ignored || [];
-      return h('div', { class: 'add-ha' },
-        h('ol', { class: 'add-steps' }, t('printer.add_ha_steps').split('\n').map((x) => h('li', {}, x))),
-        h('p', {}, h('a', { class: 'btn', href: BLUEPRINT, target: '_blank', rel: 'noopener' }, t('printer.add_ha_link'))),
-        ignored.length ? h('section', { class: 'add-ignored' }, h('h3', {}, t('printer.removed_title')),
-          ignored.map((x) => h('div', { class: 'rowline' }, h('span', {}, x.name || t('printer.nameless', { n: '' }).trim()),
-            h('button', { class: 'btn small', type: 'button', onclick: (e) => busy(e.currentTarget, async () => {
-              await api('POST', '/api/printer/readd', { id: x.id });
-              await done(t('printer.readded', { name: x.name || '' }));
-            }) }, t('printer.readd'))))) : null);
-    };
+    const haBody = () => h('div', { class: 'add-ha' },
+      h('ol', { class: 'add-steps' }, t('printer.add_ha_steps').split('\n').map((x) => h('li', {}, x))),
+      h('p', {}, h('a', { class: 'btn', href: BLUEPRINT, target: '_blank', rel: 'noopener' }, t('printer.add_ha_link'))),
+      removedList(async () => { close(); }));
     const tab = (m, label) => h('button', { class: 'btn small' + (mode === m ? ' primary' : ''), type: 'button', 'aria-pressed': String(mode === m),
       onclick: () => { mode = m; error = ''; draw(); } }, label);
     function draw() {
@@ -309,6 +316,7 @@ export function mount(root) {
       h('header', { class: 'pagehead' }, h('div', {}, h('h1', {}, t('nav.printer')), h('p', { class: 'sum' }, t('printer.sum'))), addRow(p)),
       unmanagedOf(p),
       pendingLan(),
+      state.pro?.active ? null : removedList(),
       changesOf(p),
       body,
       h('section', { class: 'section page-narrow' }, h('h2', {}, t('log.title')),

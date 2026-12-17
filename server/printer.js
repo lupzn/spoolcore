@@ -406,13 +406,17 @@ export function forget({ printer, group } = {}) {
 // Remove a printer from the printer page (SpoolCore Pro): its slots are free, the log stays, and its reports are
 // ignored until it is taken back. Removing the main printer makes the next one the main printer; its slot keys lose
 // their prefix (p2:ams1 becomes ams1) and keep their spools. Returns the removed printer's id ('main' had none: null).
-export function removePrinter(key) {
+export async function removePrinter(key) {
   if (!extended()) throw fail(402, 'err.pro_required');
   const ctx = key === 'main' ? mainCtx() : (() => { const st = others().find((p) => p.key === key); return st ? ctxOf(st) : null; })();
   if (!ctx) throw fail(404, 'err.printer_unknown');
-  if (ctx.st.job || ACTIVE.has(ctx.st.snapshot?.status)) throw fail(409, 'err.printer_busy');
+  // A printer that prints right now stays. One that dropped off mid-print (sold, broken) can go: its print is
+  // closed as unclear at its last progress, like a print whose end SpoolCore missed.
+  if (ctx.st.job && isOn(ctx.st) && ACTIVE.has(ctx.st.snapshot?.status)) throw fail(409, 'err.printer_busy');
+  if (ctx.st.job) await settle(ctx, 'unklar');
   for (const k of Object.keys(db.slots)) if (ownSlot(ctx, k)) {
-    if (ctx.pre) delete db.slots[k];
+    // The main printer keeps the five base slots; slots of further units go with the printer.
+    if (ctx.pre || !SLOT_KEYS.includes(k)) delete db.slots[k];
     else db.slots[k] = { spoolId: null, sig: undefined, since: null };
   }
   db.slotChanges = (db.slotChanges || []).filter((c) => !ownSlot(ctx, c.slot));
@@ -422,10 +426,11 @@ export function removePrinter(key) {
   else {
     const next = others()[0];
     if (next) {
-      const pre = next.key + ':';
-      for (const k of Object.keys(db.slots)) if (k.startsWith(pre)) { db.slots[k.slice(pre.length)] = db.slots[k]; delete db.slots[k]; }
-      for (const c of db.slotChanges) if (c.slot?.startsWith(pre)) c.slot = c.slot.slice(pre.length);
-      db.printer = { id: next.id, name: next.name, snapshot: next.snapshot, seenAt: next.seenAt, job: next.job };
+      const pre = next.key + ':', strip = (k) => (k.startsWith(pre) ? k.slice(pre.length) : k);
+      for (const k of Object.keys(db.slots)) if (k.startsWith(pre)) { db.slots[strip(k)] = db.slots[k]; delete db.slots[k]; }
+      for (const c of db.slotChanges) if (c.slot?.startsWith(pre)) c.slot = strip(c.slot);
+      if (next.job?.slotSeen) next.job.slotSeen = Object.fromEntries(Object.entries(next.job.slotSeen).map(([k, v]) => [strip(k), v]));
+      db.printer = { id: next.id, name: next.name, snapshot: next.snapshot, seenAt: next.seenAt, job: next.job, onSince: next.onSince };
       extension.forget(next.id);
     } else db.printer = { snapshot: null, seenAt: null, job: null };
   }

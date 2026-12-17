@@ -49,7 +49,8 @@ export function openLans(dataDir, { more = () => false, ...opts } = {}) {
   // The printer page removed a printer: drop its connection too, if it has one.
   function removePrinter(id) {
     const hit = all().find(([, c]) => printerId(c.serialOf()) === id);
-    if (!hit) return false;
+    // A connection set by environment variables stays: only the container setup can take it away.
+    if (!hit || hit[1].status().source === 'env') return false;
     remove(hit[0]);
     return true;
   }

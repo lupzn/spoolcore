@@ -553,7 +553,7 @@ proTest('with Pro the main printer can be removed and the next one takes its pla
   await P.ingest(report({ printer: A1 }));
   await P.ingest(report({ printer: X1, slots: { ams1: tray({ uuid: UUID2 }) } }));
   S.db.slotChanges.push({ id: 'c1', slot: 'p2:ams1', at: Date.now() });
-  assert.deepEqual(P.removePrinter('main'), { id: 'dev-a1' });
+  assert.deepEqual(await P.removePrinter('main'), { id: 'dev-a1' });
   const v = P.printerView();
   assert.equal(v.name, 'X1C');
   assert.deepEqual(v.others, []);
@@ -568,7 +568,7 @@ proTest('with Pro the main printer can be removed and the next one takes its pla
 proTest('a removed printer stays away until it is taken back', () => withPro(async () => {
   await P.ingest(report({ printer: A1 }));
   await P.ingest(report({ printer: X1 }));
-  assert.deepEqual(P.removePrinter('p2'), { id: 'dev-x1' });
+  assert.deepEqual(await P.removePrinter('p2'), { id: 'dev-x1' });
   await P.ingest(report({ printer: X1 }));
   assert.deepEqual(P.printerView().others, []);
   P.readdPrinter('dev-x1');
@@ -582,7 +582,7 @@ proTest('removing the only printer also works when Home Assistant sends no print
   const r = report({ slots: { ams2: tray({ uuid: UUID1 }) } });
   await P.ingest(r);
   assert.equal(S.slotOf(1), 'ams2');
-  assert.deepEqual(P.removePrinter('main'), { id: null });
+  assert.deepEqual(await P.removePrinter('main'), { id: null });
   assert.equal(S.slotOf(1), null);
   await P.ingest(r);
   assert.equal(P.printerView().connected, false);
@@ -597,13 +597,13 @@ proTest('removing the only printer also works when Home Assistant sends no print
 proTest('a printer cannot be removed while it prints', () => withPro(async () => {
   await P.ingest(report({ printer: A1, status: 'running', progress: 5, weight: 9, weights: { 'AMS 1 Tray 1': 9 } }));
   await P.ingest(report({ printer: X1, status: 'running', progress: 5, weight: 9, weights: { 'AMS 1 Tray 1': 9 } }));
-  assert.throws(() => P.removePrinter('p2'), { status: 409 });
-  assert.throws(() => P.removePrinter('main'), { status: 409 });
-  assert.throws(() => P.removePrinter('p9'), { status: 404 });
+  await assert.rejects(() => P.removePrinter('p2'), { status: 409 });
+  await assert.rejects(() => P.removePrinter('main'), { status: 409 });
+  await assert.rejects(() => P.removePrinter('p9'), { status: 404 });
 }));
 
-test('removing a printer needs Pro', () => {
-  assert.throws(() => P.removePrinter('main'), { status: 402 });
+test('removing a printer needs Pro', async () => {
+  await assert.rejects(() => P.removePrinter('main'), { status: 402 });
 });
 
 test('a printer removed while Pro was active can be taken back without it', () => {
@@ -618,4 +618,35 @@ proTest('the printer page sees each printer id, to match a direct connection tha
   await P.ingest(report({ printer: X1 }));
   assert.equal(P.printerView().id, 'dev-a1');
   assert.equal(P.printerView().others[0].id, 'dev-x1');
+}));
+
+proTest('a printer that takes the main place mid-print still books a roll that ran out', () => withPro(async () => {
+  await P.ingest(report({ printer: A1 }));
+  const slots = { ams1: tray({ uuid: UUID2 }) };
+  const run = { printer: X1, status: 'running', progress: 50, weight: 20, weights: { 'AMS 1 Tray 1': 20 }, active: { ams_index: 0, tray_index: 0 } };
+  await P.ingest(report({ ...run, slots }));
+  await P.ingest(report({ ...run, slots: { ams1: EMPTY } }));
+  await P.removePrinter('main');
+  await P.ingest(report({ printer: X1, status: 'finish', progress: 100, slots: { ams1: EMPTY } }));
+  assert.deepEqual(bookings, [{ id: 4, grams: 20 }]);
+}));
+
+proTest('a printer that dropped off mid-print can be removed, and its print is closed as unclear', () => withPro(async () => {
+  await P.ingest(report({ printer: A1 }));
+  await P.ingest(report({ printer: X1, status: 'running', progress: 40, weight: 10, weights: { 'AMS 1 Tray 1': 10 } }));
+  const off = { state: 'unavailable' };
+  await P.ingest(report({ printer: X1, status: 'offline', slots: { ams1: off, ams2: off, ams3: off, ams4: off, ext: off } }));
+  await P.removePrinter('p2');
+  assert.deepEqual(P.printerView().others, []);
+  assert.equal(S.db.log[0].result, 'unklar');
+  assert.equal(S.db.log[0].printer, 'X1C');
+}));
+
+proTest('the next main printer does not inherit AMS units of the removed one', () => withPro(async () => {
+  await P.ingest(report({ printer: A1, units: [{ n: 2, trays: { 1: tray({ uuid: UUID1 }) } }] }));
+  assert.equal(S.slotOf(1), 'ams5');
+  await P.ingest(report({ printer: X1 }));
+  await P.removePrinter('main');
+  assert.deepEqual(P.printerView().slots.map((s) => s.key), ['ams1', 'ams2', 'ams3', 'ams4', 'ext']);
+  assert.equal(S.slotOf(1), null);
 }));
