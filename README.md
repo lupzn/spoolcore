@@ -106,7 +106,7 @@ Environment variables of the `app` container:
   [printer list](docs/printers.md) shows which models are tested.
 - NFC: Bambu Lab spools carry a Bambu tag. Other brands have none; their spools are found by number, with Pro by an NFC
   tag.
-- With SpoolCore Pro also several printers, each through its own automation.
+- With SpoolCore Pro also several printers, added and removed on the printer page.
 - Not yet: printers of other makers, a Play Store release.
 
 ## SpoolCore Pro
@@ -118,7 +118,8 @@ purchase per installation, no subscription:
   a shopping list of filaments that are used up, below 200 g or will not last another 30 days.
 - NFC stickers (NTAG213/215/216) for spools without a Bambu tag, so every roll can be scanned with the app.
 - Several AMS units on one printer: AMS 2 to 4, AMS HT and the second external spool of the H2D.
-- Several printers, each with its own slots, booked separately and named in the log.
+- Several printers, added and removed on the printer page (directly or through Home Assistant), each with its
+  own slots, booked separately and named in the log.
 
 Pro is not part of this repository and not open source. It ships in the official Docker image
 (`ghcr.io/lupzn/spoolcore`) under its own licence and is unlocked with a key in the settings. To unlock, your

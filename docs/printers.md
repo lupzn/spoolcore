@@ -156,10 +156,19 @@ With SpoolCore Pro every printer gets its own section on the printer page, and i
 of the first one. The log names the printer of each print, and on a spool's page the slot buttons are grouped by
 printer. A spool sits in one slot at a time: assigning it in another printer frees its old slot.
 
-Units and printers that are gone: an AMS keeps its place while the printer is off. Once the printer runs and no
-longer reports a unit, the printer page offers *Remove* for it; a further printer gets *Remove printer* after a
-day without a report. Both free the spools in their slots and come back with the printer's next report. While the
-printer is off SpoolCore refuses to remove a unit, because then every unit looks gone.
+*Add printer* on the printer page connects a further one, either directly in the home network (address, serial
+number, LAN access code) or through Home Assistant (a further automation from the blueprint, linked in the dialog).
+The first printer is free, every further one needs Pro. A direct connection that has not reported yet is listed
+with its state at the top of the printer page.
+
+*Remove* stands next to every printer that is not printing. It frees the spools in its slots, deletes its direct
+connection if it has one, and keeps the stock and the log. SpoolCore ignores the printer's reports from then on;
+*Add printer → Through Home Assistant* lists it under *Removed printers* with *Take back*. Removing the first
+printer moves the next one into its place with its spools.
+
+An AMS keeps its place while the printer is off. Once the printer runs and no longer reports a unit, the printer
+page offers *Remove* for it. That frees the spools in its slots, and the unit comes back with the printer's next
+report. While the printer is off SpoolCore refuses to remove a unit, because then every unit looks gone.
 
 ### 5. Check that it works
 

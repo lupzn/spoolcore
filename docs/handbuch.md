@@ -303,14 +303,26 @@ Spule, auch nicht auf die externe. Es steht als offene Zeile im Protokoll, und d
 
 ### Mehrere Drucker (SpoolCore Pro)
 
-Für jeden Drucker legst du in Home Assistant eine eigene Automation aus der Vorlage an. Mit SpoolCore Pro bekommt
-dann jeder Drucker auf der Druckerseite einen eigenen Abschnitt unter seinem Namen. Den Namen nimmt SpoolCore aus
-Home Assistant: den, den du dem Gerät gegeben hast, sonst das Modell. Im Protokoll steht bei jedem Druck, auf
-welchem Drucker er lief, und auf der Spulenseite sind die Slots nach Drucker getrennt. Eine Spule steckt immer nur
-in einem Slot. Ordnest du sie im anderen Drucker zu, ist der alte Slot frei.
+Ein Drucker ist frei. Ab dem zweiten brauchst du SpoolCore Pro. Auf der Druckerseite tippst du auf
+**Drucker hinzufügen** und wählst, wie der Drucker angebunden ist:
 
-Hat sich ein weiterer Drucker einen Tag lang nicht gemeldet, steht neben seinem Namen **Drucker entfernen**. Die
-Spulen in seinen Slots werden frei. Meldet Home Assistant ihn wieder, bekommt er seinen Abschnitt zurück.
+- **Direkt im Heimnetz**: IP-Adresse, Seriennummer, LAN-Zugangscode und auf Wunsch einen Namen eintragen, dann
+  **Verbinden**. Der Drucker braucht dafür den Modus „Nur LAN“ mit Entwicklermodus, siehe
+  [Ohne Home Assistant](#ohne-home-assistant). Jeder Drucker hat seine eigene Verbindung. Solange er sich noch nicht
+  gemeldet hat, steht er oben auf der Druckerseite mit seinem Zustand, zum Beispiel *Verbindet …*.
+- **Über Home Assistant**: Du legst aus der Vorlage eine weitere Automation an und wählst darin den neuen Drucker.
+  Der Dialog verlinkt die Vorlage. Sobald Home Assistant den Drucker meldet, erscheint er.
+
+Jeder Drucker bekommt auf der Druckerseite einen eigenen Abschnitt unter seinem Namen. Den Namen nimmt SpoolCore
+aus dem Formular oder aus Home Assistant, sonst das Modell. Im Protokoll steht bei jedem Druck, auf welchem Drucker
+er lief, und auf der Spulenseite sind die Slots nach Drucker getrennt. Eine Spule steckt immer nur in einem Slot.
+Ordnest du sie im anderen Drucker zu, ist der alte Slot frei.
+
+**Entfernen** steht neben jedem Drucker, solange er nicht druckt. Die Spulen in seinen Slots werden frei, Lager
+und Protokoll bleiben, eine direkte Verbindung wird mit gelöscht. Meldungen eines entfernten Druckers ignoriert
+SpoolCore danach. Unter **Drucker hinzufügen → Über Home Assistant** steht er bei *Entfernte Drucker* und kommt mit
+**Wieder aufnehmen** zurück. Entfernst du den ersten Drucker, rückt der nächste an seine Stelle und behält seine
+Spulen.
 
 Ohne Pro folgt SpoolCore dem Drucker, der sich zuerst gemeldet hat. Meldet Home Assistant noch einen, nennt ihn
 die Druckerseite, abgebucht wird von ihm nichts. Hast du deinen Drucker ersetzt, tippst du dort auf

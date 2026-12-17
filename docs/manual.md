@@ -289,13 +289,25 @@ not to the external one either. It waits as an open line in the log, and you boo
 
 ### Several printers (SpoolCore Pro)
 
-Create one Home Assistant automation per printer from the blueprint. With SpoolCore Pro each printer then gets its
-own section on the printer page, under its name. SpoolCore takes the name from Home Assistant: the one you gave the
-device, otherwise its model. The log names the printer of every print, and on a spool's page the slots are grouped
-by printer. A spool sits in one slot at a time; assign it in the other printer and its old slot is free.
+One printer is free; from the second one on you need SpoolCore Pro. On the printer page press **Add printer** and
+pick how the printer is connected:
 
-A further printer that has not reported for a day gets **Remove printer** next to its name. The spools in its slots
-become free. If Home Assistant reports it again, it gets its section back.
+- **Directly in the home network**: enter the IP address, serial number, LAN access code and a name if you like,
+  then **Connect**. The printer needs LAN-only mode with developer mode, see
+  [Without Home Assistant](#without-home-assistant). Every printer has its own connection. Until it has reported,
+  it is listed at the top of the printer page with its state, for example *Connecting …*.
+- **Through Home Assistant**: create a further automation from the blueprint and pick the new printer in it. The
+  dialog links the blueprint. The printer shows up as soon as Home Assistant reports it.
+
+Each printer gets its own section on the printer page, under its name. SpoolCore takes the name from the form or
+from Home Assistant, otherwise the model. The log names the printer of every print, and on a spool's page the
+slots are grouped by printer. A spool sits in one slot at a time; assign it in the other printer and its old slot
+is free.
+
+**Remove** stands next to every printer that is not printing. The spools in its slots become free, the stock and
+the log stay, and a direct connection is deleted with it. SpoolCore ignores the removed printer's reports from then
+on. **Add printer → Through Home Assistant** lists it under *Removed printers*, and **Take back** returns it.
+Removing the first printer moves the next one into its place with its spools.
 
 Without Pro, SpoolCore follows the printer that reported first. If Home Assistant reports another one, the printer
 page names it, but nothing it prints is booked. After you replace your printer, press **Use … instead** there. The

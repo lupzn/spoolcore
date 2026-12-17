@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- SpoolCore Pro: *Add printer* on the printer page connects further printers directly in the home network or
+  through Home Assistant; *Remove* takes any printer off, including the first, and *Take back* returns it. The
+  first printer stays free.
+
 ## 1.0.0 (unreleased)
 
 First public release of LUPZN SpoolCore.
