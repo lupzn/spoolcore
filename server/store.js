@@ -31,6 +31,7 @@ function blank() {
     log: [],
     weighings: [],
     uses: [], // usage booked by hand, for the Pro statistics
+    ignoredPrinters: {}, // printers removed from the printer page, by id ('-': reports without one)
     slotChanges: [], // spools swapped in a slot that wait for an answer (which spool is it?)
     inventory: null,
     inventories: [],

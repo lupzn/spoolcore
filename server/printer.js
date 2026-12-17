@@ -327,6 +327,15 @@ function route(body) {
   const id = body.printer && typeof body.printer === 'object' && body.printer.id ? String(body.printer.id).slice(0, 80) : null;
   // A device name that still ends in the serial number (A1_0123...) is cut back to the model.
   const name = id && body.printer.name ? String(body.printer.name).replace(/_[0-9A-F]{10,}$/i, '').slice(0, 80) || null : null;
+  // A printer removed from the printer page stays away until it is taken back (SpoolCore Pro). A report without
+  // a printer id stands for the main printer of an older automation and is ignored under '-'.
+  const ignored = db.ignoredPrinters?.[id || '-'];
+  if (ignored) {
+    if (name) ignored.name = name;
+    ignored.seenAt = Date.now();
+    save();
+    return null;
+  }
   const p = db.printer;
   if (!id || !p.id || p.id === id) {
     if (id && !p.id) p.id = id;
@@ -394,6 +403,46 @@ export function forget({ printer, group } = {}) {
   save();
 }
 
+// Remove a printer from the printer page (SpoolCore Pro): its slots are free, the log stays, and its reports are
+// ignored until it is taken back. Removing the main printer makes the next one the main printer; its slot keys lose
+// their prefix (p2:ams1 becomes ams1) and keep their spools. Returns the removed printer's id ('main' had none: null).
+export function removePrinter(key) {
+  if (!extended()) throw fail(402, 'err.pro_required');
+  const ctx = key === 'main' ? mainCtx() : (() => { const st = others().find((p) => p.key === key); return st ? ctxOf(st) : null; })();
+  if (!ctx) throw fail(404, 'err.printer_unknown');
+  if (ctx.st.job || ACTIVE.has(ctx.st.snapshot?.status)) throw fail(409, 'err.printer_busy');
+  for (const k of Object.keys(db.slots)) if (ownSlot(ctx, k)) {
+    if (ctx.pre) delete db.slots[k];
+    else db.slots[k] = { spoolId: null, sig: undefined, since: null };
+  }
+  db.slotChanges = (db.slotChanges || []).filter((c) => !ownSlot(ctx, c.slot));
+  const id = ctx.st.id || null;
+  (db.ignoredPrinters ||= {})[id || '-'] = { name: ctx.st.name || null, seenAt: ctx.st.seenAt || null };
+  if (ctx.pre) extension.forget(id);
+  else {
+    const next = others()[0];
+    if (next) {
+      const pre = next.key + ':';
+      for (const k of Object.keys(db.slots)) if (k.startsWith(pre)) { db.slots[k.slice(pre.length)] = db.slots[k]; delete db.slots[k]; }
+      for (const c of db.slotChanges) if (c.slot?.startsWith(pre)) c.slot = c.slot.slice(pre.length);
+      db.printer = { id: next.id, name: next.name, snapshot: next.snapshot, seenAt: next.seenAt, job: next.job };
+      extension.forget(next.id);
+    } else db.printer = { snapshot: null, seenAt: null, job: null };
+  }
+  save();
+  return { id };
+}
+
+export function readdPrinter(id) {
+  if (!extended()) throw fail(402, 'err.pro_required');
+  if (!db.ignoredPrinters?.[id]) throw fail(404, 'err.printer_unknown');
+  delete db.ignoredPrinters[id];
+  save();
+}
+
+// Whether a printer has reported to this installation (the first one is free, every further one needs Pro).
+export const hasPrinter = () => !!db.printer.seenAt;
+
 // Adds the exact Bambu Lab filament (name, colour code) when the printer's report identifies one.
 function reportedView(rep, lang) {
   if (!rep || rep.empty || !rep.filaId || !rep.color) return rep || null;
@@ -437,7 +486,8 @@ function viewOf(ctx, lang) {
 export function printerView(lang = INSTANCE_LANG) {
   // Printers Home Assistant reports that this installation does not follow (without Pro: all but the first).
   const unmanaged = extended() ? [] : Object.entries(db.otherPrinters || {}).map(([id, o]) => ({ id, name: o.name }));
-  return { ...viewOf(mainCtx(), lang), others: others().map((st) => viewOf(ctxOf(st), lang)), unmanaged, changes: slotChangesView(lang) };
+  const ignored = Object.entries(db.ignoredPrinters || {}).map(([id, o]) => ({ id, name: o.name, seenAt: o.seenAt }));
+  return { ...viewOf(mainCtx(), lang), others: others().map((st) => viewOf(ctxOf(st), lang)), unmanaged, ignored, changes: slotChangesView(lang) };
 }
 
 // The stored log is language-neutral where it can be; these two word it for the reader.
