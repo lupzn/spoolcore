@@ -433,8 +433,8 @@ export function removePrinter(key) {
   return { id };
 }
 
+// Taking a printer back needs no Pro: after the licence ends, a removed printer must not stay silent for ever.
 export function readdPrinter(id) {
-  if (!extended()) throw fail(402, 'err.pro_required');
   if (!db.ignoredPrinters?.[id]) throw fail(404, 'err.printer_unknown');
   delete db.ignoredPrinters[id];
   save();

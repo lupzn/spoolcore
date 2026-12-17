@@ -604,5 +604,11 @@ proTest('a printer cannot be removed while it prints', () => withPro(async () =>
 
 test('removing a printer needs Pro', () => {
   assert.throws(() => P.removePrinter('main'), { status: 402 });
-  assert.throws(() => P.readdPrinter('-'), { status: 402 });
+});
+
+test('a printer removed while Pro was active can be taken back without it', () => {
+  S.db.ignoredPrinters = { 'dev-a1': { name: 'A1', seenAt: 1 } };
+  P.readdPrinter('dev-a1');
+  assert.deepEqual(P.printerView().ignored, []);
+  assert.throws(() => P.readdPrinter('dev-a1'), { status: 404 });
 });
