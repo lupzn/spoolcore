@@ -1,6 +1,6 @@
 {
   "name": "lupzn-spoolcore",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Self-hosted filament inventory for 3D printing: spool weighing, automatic usage booking and an Android app for Bambu Lab spool chips.",
   "license": "MIT",
   "private": true,

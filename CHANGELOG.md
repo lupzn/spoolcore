@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-18)
 
 - Settings › Appearance: weights in grams and kilograms or in ounces and pounds, and the currency for prices
   and the remaining value (euro, dollar, pound, franc and more). Chosen per browser and phone like the
