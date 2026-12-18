@@ -1,5 +1,5 @@
 // Lager: the stock as a dense list (default) or as a wall of drawn spools, printer strip on top.
-import { h, icon, gr, kg, eur, num, pct, clock, put, spoolEl, fracOf, whenAdded, tokensOf } from './ui.js';
+import { h, icon, gr, kg, money, num, pct, clock, put, spoolEl, fracOf, whenAdded, tokensOf } from './ui.js';
 import { t, tn, tx, txn, lang } from './i18n.js';
 import { stacksOf, buildReaktor, buildSpektrum } from './reaktor.js';
 import { state, stock, drawSpool, drawReported, isLow, isOpened, titleOf, nameOf, subOf, slotName, slotShort, multiUnit, multiPrinter, printers, printerName, allSlots, innerKey, topBrand, spoolById } from './core.js';
@@ -94,7 +94,7 @@ export function mount(root) {
       spoolEl(sp, { frac: 1, pct: false }),
       h('span', { class: 'who' }, h('span', { class: 'nm' }, nameOf(sp)), h('span', { class: 'meta' }, meta)),
       h('span', { class: 'meters one' }, h('i', { class: isLow(sp) ? 'low' : '', style: `--f:${fracOf(sp).toFixed(3)}` })),
-      h('span', { class: 'g' }, num(sp.remaining) + ' g'));
+      h('span', { class: 'g' }, gr(sp.remaining)));
     const newest = st.slice().sort((a, b) => String(b.registered || '').localeCompare(String(a.registered || '')) || b.id - a.id).slice(0, 6);
     newBox.replaceChildren(h('div', { class: 'attn' }, h('h2', {}, t('sort.new')),
       newest.map((sp) => mini(sp, `#${sp.id} · ${subOf(sp)} · ${whenAdded(sp.registered)}`))));
@@ -191,7 +191,7 @@ export function mount(root) {
       h('span', { class: 'no' }, '#' + sp.id),
       h('span', { class: 'meta' }, isOpened(sp) ? t('state.opened') : t('state.full'), sp.location ? ' · ' + sp.location : '', tagsOf([sp])),
       h('span', { class: 'meters one' }, meter(sp)),
-      h('span', { class: 'g' }, num(sp.remaining) + ' g', h('small', {}, pct(Math.round(fracOf(sp) * 100)))));
+      h('span', { class: 'g' }, gr(sp.remaining), h('small', {}, pct(Math.round(fracOf(sp) * 100)))));
     const stackRow = (sps) => {
       const first = sps[0], n = sps.length, opened = sps.filter(isOpened).length;
       const total = sps.reduce((a, x) => a + x.remaining, 0);
@@ -203,7 +203,7 @@ export function mount(root) {
             h('span', {}, [n > 1 ? tn('n.spools', n) : '#' + first.id, opened ? (n > 1 ? t('n.opened', { n: opened }) : t('state.opened')) : null, f.group === 'line' && !flat ? null : subOf(first), f.sort === 'new' ? whenAdded(first.registered) : null, places(sps) || null].filter(Boolean).join(' · ')),
             tagsOf(sps))),
         h('span', { class: 'meters' + (n === 1 ? ' one' : '') }, sps.slice(0, 6).map(meter), n > 6 ? h('small', {}, '+' + (n - 6)) : null),
-        h('span', { class: 'g' }, num(total) + ' g', n === 1 ? h('small', {}, pct(Math.round(fracOf(first) * 100))) : null),
+        h('span', { class: 'g' }, gr(total), n === 1 ? h('small', {}, pct(Math.round(fracOf(first) * 100))) : null),
       ];
       if (n === 1) return h('a', { class: 'lrow', href: '#/spule/' + first.id, 'data-id': first.id, 'aria-current': current === first.id ? 'true' : null }, inner);
       const key = String(first.filamentId);
@@ -262,7 +262,7 @@ export function mount(root) {
     const vendors = new Set(st.map((s) => s.vendor)).size;
     const value = st.reduce((a, s) => a + (s.price ? (s.price * s.remaining) / (s.net || 1) : 0), 0);
     sum.replaceChildren(...txn('stock.sum', vendors, { spools: h('b', {}, tn('n.spools', st.length)), weight: h('b', {}, kg(total)) }),
-      low ? ' ' + tn('stock.sum_low', low) : '', value > 0 ? ' ' + t('value.rest', { value: eur(value) }) : '');
+      low ? ' ' + tn('stock.sum_low', low) : '', value > 0 ? ' ' + t('value.rest', { value: money(value) }) : '');
     chips();
     wall();
   }

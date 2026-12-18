@@ -2,6 +2,7 @@
 // Chosen per browser: the stored choice wins, else the browser's language. German for German browsers, English for everyone else.
 import de from './lang/de.js';
 import en from './lang/en.js';
+import { units } from './units.js';
 
 export const LANGS = ['de', 'en'];
 export const DICTS = { de, en };
@@ -24,9 +25,11 @@ const fill = (text, params) => (params ? text.replace(/\{(\w+)\}/g, (m, k) => (p
 const find = (key, l) => DICTS[l]?.[key] ?? DICTS.en[key];
 
 // Text for a key, with {placeholders} filled in. A key nobody translated comes back as the key itself, so the gap shows.
+// {wunit} needs no parameter: it is the weight unit chosen for this device, as a word ("grams", "ounces").
 export function t(key, params, l = lang) {
   const text = find(key, l);
-  return text === undefined ? key : fill(text, params);
+  if (text === undefined) return key;
+  return fill(text, text.includes('{wunit}') ? { wunit: find(units.weight === 'imperial' ? 'unit.oz' : 'unit.g', l), ...params } : params);
 }
 export const hasText = (key, l = lang) => find(key, l) !== undefined;
 

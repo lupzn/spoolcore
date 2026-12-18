@@ -1,5 +1,5 @@
 // Pult: everything about one spool. Weighing is the main job here.
-import { h, icon, gr, num, pct, dec, signed, eur, dateTime, parseNum, api, toast, busy, setFill, fracOf } from './ui.js';
+import { h, icon, gr, num, pct, dec, signed, money, dateTime, parseNum, parseWeight, decWeight, fromG, wUnit, moneySymbol, api, toast, busy, setFill, fracOf } from './ui.js';
 import { state, spoolById, putSpool, refreshSpools, refreshPrinter, drawSpool, isLow, isOpened, titleOf, nameOf, subOf, slotName, slotShort, slotKeys, multiUnit, multiPrinter, printers, printerName, lengthOf, emptySelect, emptyById } from './core.js';
 import { t, tx, hasText } from './i18n.js';
 
@@ -35,7 +35,7 @@ export function renderPult(el, id) {
   ].filter(Boolean);
   const hero = h('div', { class: 'pult-hero' }, art, h('div', {},
     h('h2', {}, nameOf(sp)), h('p', { class: 'vm' }, subOf(sp), ' · ' + t('pult.spool_no', { id: sp.id })),
-    h('p', { class: 'grams' }, h('b', {}, num(sp.remaining)), h('i', {}, ' g'), ' ' + t('pult.of', { net: gr(sp.net) })),
+    h('p', { class: 'grams' }, h('b', {}, num(fromG(sp.remaining))), h('i', {}, ' ' + wUnit), ' ' + t('pult.of', { net: gr(sp.net) })),
     h('p', { class: 'sub' }, t('pult.left', { percent: pct(Math.round(fracOf(sp) * 100)) }) + (len ? ' · ' + t('pult.about_m', { m: num(Math.round(len)) }) : '')),
     tags.length ? h('div', { class: 'tags' }, tags) : null));
 
@@ -44,7 +44,7 @@ export function renderPult(el, id) {
   const gross = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: t('ph.scale'), 'aria-label': t('a11y.gross'), disabled: sp.emptyWeight == null });
   const takeBtn = h('button', { class: 'btn primary', type: 'submit', disabled: true }, t('pult.take'));
   const preview = () => {
-    const g = parseNum(gross.value);
+    const g = parseWeight(gross.value);
     calc.classList.remove('warn');
     if (sp.emptyWeight == null) { calc.textContent = t('pult.no_empty'); calc.classList.add('warn'); return; }
     if (g == null) { calc.textContent = t('pult.deduct', { empty: gr(sp.emptyWeight) }); setFill(art, fracOf(sp)); takeBtn.disabled = true; return; }
@@ -58,7 +58,7 @@ export function renderPult(el, id) {
   gross.addEventListener('input', preview);
   const weighForm = h('form', { class: 'weigh', onsubmit: (e) => {
     e.preventDefault();
-    const g = parseNum(gross.value);
+    const g = parseWeight(gross.value);
     if (g == null) return;
     busy(takeBtn, async () => {
       const before = sp.remaining;
@@ -68,7 +68,7 @@ export function renderPult(el, id) {
       toast(t('pult.weighed', { rest: gr(upd.remaining), delta: signed(upd.remaining - before) }));
       again();
     });
-  } }, h('div', { class: 'unit', 'data-unit': 'g' }, gross), takeBtn);
+  } }, h('div', { class: 'unit', 'data-unit': wUnit }, gross), takeBtn);
   const weighBlock = h('section', { class: 'block' }, h('h3', {}, t('pult.weigh')),
     h('p', { class: 'hint' }, t('pult.weigh_hint')), weighForm, calc);
 
@@ -110,25 +110,26 @@ export function renderPult(el, id) {
   const fLoc = h('input', { type: 'text', value: sp.location, list: 'dl-loc', placeholder: t('ph.location') });
   const fPrice = h('input', { type: 'text', inputmode: 'decimal', value: sp.price != null ? dec(sp.price) : '', placeholder: t('pult.price_ph') });
   const fLot = h('input', { type: 'text', value: sp.lot });
-  const fNet = h('input', { type: 'text', inputmode: 'decimal', value: dec(sp.net) });
-  const fRest = h('input', { type: 'text', inputmode: 'decimal', value: dec(sp.remaining) });
+  const fNet = h('input', { type: 'text', inputmode: 'decimal', value: decWeight(sp.net) });
+  const fRest = h('input', { type: 'text', inputmode: 'decimal', value: decWeight(sp.remaining) });
   const fNote = h('textarea', { value: sp.comment, rows: 2 });
   const detBtn = h('button', { class: 'btn small', type: 'button' }, t('pult.save_details'));
   detBtn.addEventListener('click', () => {
     const body = { location: fLoc.value.trim(), price: fPrice.value.trim() === '' ? '' : parseNum(fPrice.value), lot: fLot.value.trim(), comment: fNote.value.trim() };
-    const net = parseNum(fNet.value), rest = parseNum(fRest.value);
-    if (net != null && net !== sp.net) body.net = net;
-    if (rest != null && rest !== sp.remaining) body.remaining = rest;
+    // Only what was retyped counts: in ounces the shown value is rounded, sending it back unchanged would shift the grams.
+    const net = parseWeight(fNet.value), rest = parseWeight(fRest.value);
+    if (net != null && fNet.value !== decWeight(sp.net)) body.net = net;
+    if (rest != null && fRest.value !== decWeight(sp.remaining)) body.remaining = rest;
     save(detBtn, body, t('pult.details_saved'));
   });
   const details = fold('angaben', t('pult.details'),
     h('datalist', { id: 'dl-loc' }, locs.map((l) => h('option', { value: l }))),
-    h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', {}, t('field.location')), fLoc), h('label', { class: 'field' }, h('span', {}, t('field.price')), h('div', { class: 'unit', 'data-unit': '€' }, fPrice))),
-    h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', {}, t('field.net')), h('div', { class: 'unit', 'data-unit': 'g' }, fNet)), h('label', { class: 'field' }, h('span', {}, t('pult.rest_manual')), h('div', { class: 'unit', 'data-unit': 'g' }, fRest))),
+    h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', {}, t('field.location')), fLoc), h('label', { class: 'field' }, h('span', {}, t('field.price')), h('div', { class: 'unit', 'data-unit': moneySymbol }, fPrice))),
+    h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', {}, t('field.net')), h('div', { class: 'unit', 'data-unit': wUnit }, fNet)), h('label', { class: 'field' }, h('span', {}, t('pult.rest_manual')), h('div', { class: 'unit', 'data-unit': wUnit }, fRest))),
     h('label', { class: 'field' }, h('span', {}, t('field.lot')), fLot),
     h('label', { class: 'field' }, h('span', {}, t('field.note')), fNote),
     h('div', {}, detBtn),
-    sp.price != null ? h('p', { class: 'hint' }, t('value.rest', { value: eur((sp.price * sp.remaining) / (sp.net || 1)) })) : null);
+    sp.price != null ? h('p', { class: 'hint' }, t('value.rest', { value: money((sp.price * sp.remaining) / (sp.net || 1)) })) : null);
 
   // ---- filament
   const fName = h('input', { type: 'text', value: sp.name });
@@ -173,7 +174,7 @@ export function renderPult(el, id) {
   const useIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: t('pult.amount_ph'), 'aria-label': t('pult.use_label') });
   const useBtn = h('button', { class: 'btn small', type: 'button' }, t('pult.use'));
   useBtn.addEventListener('click', () => {
-    const g = parseNum(useIn.value);
+    const g = parseWeight(useIn.value);
     if (!(g > 0)) { toast(t('need.amount'), { kind: 'bad' }); return; }
     busy(useBtn, async () => { putSpool(await api('POST', `/api/spools/${id}/use`, { grams: g })); toast(t('toast.booked', { amount: gr(g) })); again(); });
   });
@@ -186,7 +187,7 @@ export function renderPult(el, id) {
     busy(delBtn, async () => { await api('DELETE', '/api/spools/' + id); await Promise.all([refreshSpools(), refreshPrinter()]); toast(t('pult.deleted')); location.hash = '#/'; });
   });
   const more = fold('mehr', t('pult.more'),
-    h('div', { class: 'field' }, h('span', {}, t('pult.use_manual')), h('div', { class: 'rowline' }, h('div', { class: 'unit', 'data-unit': 'g', style: 'width:140px' }, useIn), useBtn)),
+    h('div', { class: 'field' }, h('span', {}, t('pult.use_manual')), h('div', { class: 'rowline' }, h('div', { class: 'unit', 'data-unit': wUnit, style: 'width:140px' }, useIn), useBtn)),
     h('p', { class: 'hint' }, t('pult.more_hint')),
     h('div', { class: 'rowline' }, archBtn, delBtn));
 

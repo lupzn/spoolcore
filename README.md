@@ -41,8 +41,8 @@
 - **The phone asks when a roll changes.** Put another roll into the AMS and the Android app asks which spool
   it is. Bambu Lab spools the stock already knows are put in place by themselves and only wait for a confirmation.
 - **Yours.** Runs on your own server or a Raspberry Pi. No account, no cloud of ours, no telemetry.
-- **German and English, dark and light.** Each browser and phone picks its language; the theme follows the
-  device or your choice in the settings.
+- **German and English, dark and light, your units.** Each browser and phone picks its language; the theme follows the
+  device or your choice in the settings. Weights read in g/kg or oz/lb, prices in the currency you pick.
 
 ## How it fits together
 

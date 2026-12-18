@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Settings › Appearance: weights in grams and kilograms or in ounces and pounds, and the currency for prices
+  and the remaining value (euro, dollar, pound, franc and more). Chosen per browser and phone like the
+  language; without a choice the currency follows the region. The stock still counts in grams, prices are
+  relabelled, not converted.
+
 ## 1.1.0 (2026-12-17)
 
 - SpoolCore Pro: *Add printer* on the printer page connects further printers directly in the home network or

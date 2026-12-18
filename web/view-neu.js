@@ -1,5 +1,5 @@
 // Spule anlegen: pick a filament from the catalogue (or define one), then describe the spool.
-import { h, icon, gr, num, dec, parseNum, api, toast, busy, spoolEl, setFill, put } from './ui.js';
+import { h, icon, gr, num, dec, parseNum, parseWeight, decWeight, wUnit, moneySymbol, api, toast, busy, spoolEl, setFill, put } from './ui.js';
 import { state, stock, refreshSpools, refreshPrinter, topBrand, emptySelect, slotName, slotKeys, slotView, nameOf, isOpened, onChange } from './core.js';
 import { t, tn, tx, txn, hasText } from './i18n.js';
 import { familyDot } from './view-lager.js';
@@ -115,9 +115,9 @@ export function mount(root, route) {
     cTwo.addEventListener('change', () => { cCol2.hidden = !cTwo.checked; recolor(); });
 
     // spool fields
-    const net = h('input', { type: 'text', inputmode: 'decimal', value: String(variant.weight), 'aria-label': t('new.net_label') });
+    const net = h('input', { type: 'text', inputmode: 'decimal', value: decWeight(variant.weight), 'aria-label': t('new.net_label') });
     const varSel = g.variants.length > 1 ? h('select', { 'aria-label': t('new.pack'), onchange: (e) => { variant = g.variants[Number(e.target.value)]; net.value = String(variant.weight); rebuildEmpty(); sync(); } },
-      g.variants.map((v, i) => h('option', { value: i }, `${num(v.weight)} g${v.spoolType ? ' · ' + word('spooltype', v.spoolType) : ''}`))) : null;
+      g.variants.map((v, i) => h('option', { value: i }, `${gr(v.weight)}${v.spoolType ? ' · ' + word('spooltype', v.spoolType) : ''}`))) : null;
     let es;
     const esBox = h('div');
     const rebuildEmpty = () => {
@@ -132,8 +132,8 @@ export function mount(root, route) {
     const step = (d) => { count.value = String(Math.max(1, Math.min(50, (parseInt(count.value, 10) || 1) + d))); sync(); };
     const stepper = h('div', { class: 'stepper' }, h('button', { type: 'button', 'aria-label': t('new.one_less'), onclick: () => step(-1) }, '−'), count, h('button', { type: 'button', 'aria-label': t('new.one_more'), onclick: () => step(1) }, '+'));
     const radio = (value, title, text, extra) => h('label', {}, h('input', { type: 'radio', name: 'zustand', value, checked: value === 'neu', onchange: sync }), h('span', { style: 'flex:1;display:grid;gap:8px' }, h('span', {}, h('b', {}, title), h('small', {}, text)), extra));
-    const grossWrap = h('div', { class: 'unit', 'data-unit': 'g', hidden: true }, gross);
-    const restWrap = h('div', { class: 'unit', 'data-unit': 'g', hidden: true }, rest);
+    const grossWrap = h('div', { class: 'unit', 'data-unit': wUnit, hidden: true }, gross);
+    const restWrap = h('div', { class: 'unit', 'data-unit': wUnit, hidden: true }, rest);
     const countRow = h('div', { class: 'field' }, h('span', {}, t('new.count_same')), stepper);
     const loc = h('input', { type: 'text', list: 'dl-loc2', placeholder: t('ph.location') });
     const price = h('input', { type: 'text', inputmode: 'decimal', placeholder: t('new.price_ph') });
@@ -143,9 +143,9 @@ export function mount(root, route) {
     const submit = h('button', { class: 'btn primary', type: 'submit' }, tn('new.submit', 1));
     const mode = () => formEl.querySelector('input[name=zustand]:checked').value;
     const fracNow = () => {
-      const n = parseNum(net.value) || variant.weight || 1000;
-      if (mode() === 'wiegen') { const gr0 = parseNum(gross.value), ew = es.weight(); return gr0 != null && ew != null ? Math.max(0, gr0 - ew) / n : 1; }
-      if (mode() === 'rest') { const r = parseNum(rest.value); return r != null ? r / n : 1; }
+      const n = parseWeight(net.value) || variant.weight || 1000;
+      if (mode() === 'wiegen') { const gr0 = parseWeight(gross.value), ew = es.weight(); return gr0 != null && ew != null ? Math.max(0, gr0 - ew) / n : 1; }
+      if (mode() === 'rest') { const r = parseWeight(rest.value); return r != null ? r / n : 1; }
       return 1;
     };
     function sync() {
@@ -155,7 +155,7 @@ export function mount(root, route) {
       submit.textContent = tn('new.submit', c);
       calc.classList.remove('warn'); calc.textContent = '';
       if (m === 'wiegen') {
-        const gr0 = parseNum(gross.value), ew = es.weight(), n = parseNum(net.value) || variant.weight;
+        const gr0 = parseWeight(gross.value), ew = es.weight(), n = parseWeight(net.value) || variant.weight;
         if (ew == null) { calc.textContent = t('new.calc_no_empty'); calc.classList.add('warn'); }
         else if (gr0 != null) {
           const r = gr0 - ew;
@@ -170,20 +170,20 @@ export function mount(root, route) {
     const formEl = h('form', { class: 'form panel page-narrow', novalidate: true, onsubmit: (e) => {
       e.preventDefault();
       const m = mode();
-      const body = { net: parseNum(net.value), empty: es.payload(), count: m === 'neu' ? parseInt(count.value, 10) || 1 : 1, location: loc.value.trim(), price: price.value.trim() === '' ? '' : parseNum(price.value), lot: lot.value.trim(), slot: slotSel.value || undefined, tag: tag || undefined };
+      const body = { net: parseWeight(net.value), empty: es.payload(), count: m === 'neu' ? parseInt(count.value, 10) || 1 : 1, location: loc.value.trim(), price: price.value.trim() === '' ? '' : parseNum(price.value), lot: lot.value.trim(), slot: slotSel.value || undefined, tag: tag || undefined };
       if (custom) {
         if (!cName.value.trim() || !cMat.value.trim()) { toast(t('new.need_name'), { kind: 'bad' }); (cName.value.trim() ? cMat : cName).focus(); return; }
         body.custom = { vendor: cVendor.value.trim(), name: cName.value.trim(), material: cMat.value.trim(), color: cCol.value, colors: cTwo.checked ? [cCol.value, cCol2.value] : [], weight: body.net };
       } else body.catalogId = variant.id;
       if (!(body.net > 0)) { toast(t('new.need_net'), { kind: 'bad' }); net.focus(); return; }
       if (m === 'wiegen') {
-        const gr0 = parseNum(gross.value);
+        const gr0 = parseWeight(gross.value);
         if (gr0 == null) { toast(t('new.need_gross'), { kind: 'bad' }); gross.focus(); return; }
         if (es.weight() == null) { toast(t('new.need_empty'), { kind: 'bad' }); return; }
         body.gross = gr0;
       }
       if (m === 'rest') {
-        const r = parseNum(rest.value);
+        const r = parseWeight(rest.value);
         if (r == null) { toast(t('new.need_rest'), { kind: 'bad' }); rest.focus(); return; }
         body.remaining = r;
       }
@@ -207,7 +207,7 @@ export function mount(root, route) {
         h('datalist', { id: 'dl-mat' }, MATERIALS.map((v) => h('option', { value: v }))),
       ] : null,
       h('div', { class: 'grid2' },
-        h('div', { class: 'field' }, h('span', {}, t('field.net')), h('div', { class: 'unit', 'data-unit': 'g' }, net)),
+        h('div', { class: 'field' }, h('span', {}, t('field.net')), h('div', { class: 'unit', 'data-unit': wUnit }, net)),
         varSel ? h('div', { class: 'field' }, h('span', {}, t('new.pack')), varSel) : null),
       h('div', { class: 'field' }, h('span', {}, t('field.empty')), esBox,
         h('small', {}, tx('new.empty_help', { link: h('a', { href: '#/leerspulen' }, t('nav.empties')) }))),
@@ -218,7 +218,7 @@ export function mount(root, route) {
           radio('rest', t('new.state_rest'), t('new.state_rest_text'), restWrap)),
         calc),
       countRow,
-      h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', {}, t('field.location')), loc), h('label', { class: 'field' }, h('span', {}, t('field.price')), h('div', { class: 'unit', 'data-unit': '€' }, price))),
+      h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', {}, t('field.location')), loc), h('label', { class: 'field' }, h('span', {}, t('field.price')), h('div', { class: 'unit', 'data-unit': moneySymbol }, price))),
       h('datalist', { id: 'dl-loc2' }, [...new Set(state.spools.map((s) => s.location).filter(Boolean))].map((l) => h('option', { value: l }))),
       h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', {}, t('field.lot')), lot), h('label', { class: 'field' }, h('span', {}, t('field.in_printer')), slotSel)),
       h('div', { class: 'rowline' }, submit, h('button', { class: 'btn', type: 'button', onclick: pick }, t('action.cancel'))));

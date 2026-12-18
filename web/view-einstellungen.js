@@ -3,7 +3,8 @@
 // Nothing here talks to the outside on its own: GitHub is asked only when the update button is pressed.
 // Inside the Android app a section for the app itself joins in; the app answers through window.LupznApp.
 import { h, api, put, num, busy, dateOnly, clock } from './ui.js';
-import { t, lang, LANGS, setLang } from './i18n.js';
+import { t, lang, locale, LANGS, setLang } from './i18n.js';
+import { units, setUnits, CURRENCIES, WEIGHTS } from './units.js';
 import { state, topBrand, setPro } from './core.js';
 import { newer } from './version.js';
 
@@ -12,6 +13,16 @@ const PRO = { buy: 'https://lupzn.de/spoolcore', trial: 'https://lupzn.de/spoolc
 const LEGAL = { imprint: 'https://lupzn.de/impressum', privacy: 'https://lupzn.de/datenschutz' };
 const THEMES = [['dark', 'set.theme_dark'], ['light', 'set.theme_light'], ['system', 'set.theme_system']];
 const LANG_NAMES = { de: 'Deutsch', en: 'English' };
+const WEIGHT_NAMES = { metric: 'g · kg', imperial: 'oz · lb' };
+
+// Currency picker: the name in the interface language with its code, "Euro (EUR)".
+function currencySelect() {
+  let names = null;
+  try { names = new Intl.DisplayNames([locale], { type: 'currency' }); } catch {}
+  const sel = h('select', { 'aria-label': t('set.currency'), onchange: (ev) => setUnits({ currency: ev.target.value }) },
+    CURRENCIES.map((c) => h('option', { value: c, selected: c === units.currency }, `${names?.of(c) || c} (${c})`)));
+  return sel;
+}
 
 // What the Android app tells about itself. Older apps only know their version and server.
 function appInfo() {
@@ -255,7 +266,10 @@ export function mount(root) {
           theme ? row(t('set.theme'), t('set.theme_hint'),
             switcher(t('set.theme'), THEMES.map(([k, key]) => [k, t(key)]), theme.pref(), (k) => theme.set(k))) : null,
           row(t('lang.label'), t('set.lang_hint'),
-            switcher(t('lang.label'), LANGS.map((l) => [l, LANG_NAMES[l]]), lang, (l) => setLang(l)))),
+            switcher(t('lang.label'), LANGS.map((l) => [l, LANG_NAMES[l]]), lang, (l) => setLang(l))),
+          row(t('set.weight'), t('set.weight_hint'),
+            switcher(t('set.weight'), WEIGHTS.map((w) => [w, WEIGHT_NAMES[w]]), units.weight, (w) => setUnits({ weight: w }))),
+          row(t('set.currency'), t('set.currency_hint'), currencySelect())),
 
         h('section', { class: 'set-group', 'aria-labelledby': 'set-about' }, h('h2', { id: 'set-about' }, t('set.about')),
           h('dl', { class: 'set-facts' },

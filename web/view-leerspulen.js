@@ -1,5 +1,5 @@
 // Leerspulen: the library of weighed empty spools.
-import { h, gr, dec, parseNum, api, toast, busy, spoolEl, put } from './ui.js';
+import { h, gr, parseWeight, decWeight, wUnit, api, toast, busy, spoolEl, put } from './ui.js';
 import { t, tn } from './i18n.js';
 import { state, refreshSpools, topBrand, KINDS, emit } from './core.js';
 
@@ -13,9 +13,9 @@ const draw = (e) => spoolEl({ color: '0B0F26' }, { frac: 0, pct: false, kind: e.
 export function mount(root) {
   function row(e) {
     const used = state.spools.filter((s) => s.emptyId === e.id).length;
-    const weight = h('input', { type: 'text', inputmode: 'decimal', value: dec(e.weight), 'aria-label': t('em.weight_of', { name: e.name }) });
+    const weight = h('input', { type: 'text', inputmode: 'decimal', value: decWeight(e.weight), 'aria-label': t('em.weight_of', { name: e.name }) });
     const saveBtn = h('button', { class: 'btn small', type: 'submit', hidden: true }, t('action.save'));
-    weight.addEventListener('input', () => { const w = parseNum(weight.value); saveBtn.hidden = w == null || w === e.weight; });
+    weight.addEventListener('input', () => { const w = parseWeight(weight.value); saveBtn.hidden = w == null || weight.value === decWeight(e.weight); });
     const delBtn = h('button', { class: 'btn small danger', type: 'button' }, t('action.remove'));
     let armed = false;
     delBtn.addEventListener('click', () => {
@@ -24,7 +24,7 @@ export function mount(root) {
     });
     return h('form', { class: 'row em-row', onsubmit: (ev) => {
       ev.preventDefault();
-      const w = parseNum(weight.value);
+      const w = parseWeight(weight.value);
       if (w == null) return;
       busy(saveBtn, async () => {
         const r = await api('PATCH', '/api/empties/' + e.id, { weight: w });
@@ -37,7 +37,7 @@ export function mount(root) {
       draw(e),
       h('div', {}, h('div', { class: 'nm' }, e.name), h('div', { class: 'vm' }, [e.vendor, KINDS[e.kind], used ? tn('em.used_on', used) : t('em.unused')].filter(Boolean).join(' · '))),
       h('div', { class: 'kind' }, h('span', { class: 'tag' + (e.verified ? ' ok' : '') }, e.verified ? t('em.verified') : t('em.reference'))),
-      h('div', { class: 'unit', 'data-unit': 'g' }, weight),
+      h('div', { class: 'unit', 'data-unit': wUnit }, weight),
       h('div', { class: 'acts rowline' }, saveBtn, delBtn));
   }
 
@@ -51,7 +51,7 @@ export function mount(root) {
     const addBtn = h('button', { class: 'btn primary', type: 'submit' }, t('action.add'));
     const form = h('form', { class: 'em-form panel', onsubmit: (ev) => {
       ev.preventDefault();
-      const w = parseNum(weight.value);
+      const w = parseWeight(weight.value);
       if (!name.value.trim()) { toast(t('em.need_name'), { kind: 'bad' }); name.focus(); return; }
       if (w == null) { toast(t('em.need_weight'), { kind: 'bad' }); weight.focus(); return; }
       busy(addBtn, async () => {
@@ -64,7 +64,7 @@ export function mount(root) {
       h('label', { class: 'field wide' }, h('span', {}, t('field.name')), name),
       h('label', { class: 'field' }, h('span', {}, t('field.vendor')), vendor),
       h('div', { class: 'field' }, h('span', {}, t('em.kind')), h('div', { class: 'rowline', style: 'flex-wrap:nowrap' }, kind, color)),
-      h('label', { class: 'field' }, h('span', {}, t('em.weight')), h('div', { class: 'unit', 'data-unit': 'g' }, weight)),
+      h('label', { class: 'field' }, h('span', {}, t('em.weight')), h('div', { class: 'unit', 'data-unit': wUnit }, weight)),
       addBtn);
 
     put(root, topBrand(),

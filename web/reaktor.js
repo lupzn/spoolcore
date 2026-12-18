@@ -1,5 +1,5 @@
 // Reaktor: the whole stock as one HUD ring, and the colour spectrum that filters the list by colour.
-import { h, frag, num, kg, esc, put } from './ui.js';
+import { h, frag, num, kg, gr, big, esc, put } from './ui.js';
 import { isLow, isOpened, subOf } from './core.js';
 import { t, tn } from './i18n.js';
 
@@ -104,7 +104,7 @@ export function buildReaktor({ stacks, picked, boot, onPick, onVendor }) {
   const idle = () => {
     const sel = picked != null ? order.find((s) => s.fid === picked) : null;
     if (sel) { show(sel, true); return; }
-    core.replaceChildren(h('b', { class: 'rk-num' }, num(Math.round(total / 100) / 10)), h('span', { class: 'rk-unit' }, t('reactor.unit')),
+    core.replaceChildren(h('b', { class: 'rk-num' }, big(total).value), h('span', { class: 'rk-unit' }, t('reactor.unit', { unit: big(total).unit })),
       h('span', { class: 'rk-sub' }, `${tn('n.spools', count)} · ${tn('reactor.kinds', order.length)}`));
   };
   function show(s, pinned) {
@@ -113,7 +113,7 @@ export function buildReaktor({ stacks, picked, boot, onPick, onVendor }) {
       h('i', { class: 'rk-dot', style: `background:#${col}` }),
       h('b', { class: 'rk-name' }, f.name || t('spool.unnamed'), f.code ? h('span', { class: 'code' }, f.code) : null),
       h('span', { class: 'rk-sub' }, subOf(f)),
-      h('span', { class: 'rk-g' }, num(Math.round(s.grams)) + ' g'),
+      h('span', { class: 'rk-g' }, gr(Math.round(s.grams))),
       h('span', { class: 'rk-sub' }, [n === 1 ? '#' + f.id : tn('n.spools', n), s.opened ? (n === 1 ? t('state.opened') : t('n.opened', { n: s.opened })) : t('state.full'), s.low ? t('state.scarce') : null].filter(Boolean).join(' · ')),
       pinned ? h('span', { class: 'rk-hint' }, t('reactor.filter_on')) : null);
   }
@@ -155,7 +155,7 @@ export function buildReaktor({ stacks, picked, boot, onPick, onVendor }) {
 
   if (boot) {
     // the ring sweeps in once, the counter runs up with it
-    const numEl = core.querySelector('.rk-num'), target = Math.round(total / 100) / 10;
+    const numEl = core.querySelector('.rk-num'), target = big(total).amount;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const done = () => svg.querySelector('.rk-ring')?.removeAttribute('mask');
     if (still) done();

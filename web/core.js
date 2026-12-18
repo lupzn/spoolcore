@@ -1,5 +1,5 @@
 // Shared client state and the helpers every view needs.
-import { api, spoolEl, h, frag, dec, esc } from './ui.js';
+import { api, spoolEl, h, frag, esc, gr, wUnit, parseWeight, decWeight } from './ui.js';
 import { t } from './i18n.js';
 
 // pro: { available, active, ... } from /api/pro; available says whether this build carries the pro/ folder.
@@ -110,14 +110,14 @@ export function topBrand() {
 // Leerspule <select>: library entries, the catalogue default, or a one-off weight.
 export function emptySelect({ emptyId, weight, fallback, fallbackLabel }) {
   const custom = h('input', { type: 'text', inputmode: 'decimal', placeholder: t('empty.weight_ph'), 'aria-label': t('empty.weight_label') });
-  const customWrap = h('div', { class: 'unit', 'data-unit': 'g', hidden: true }, custom);
+  const customWrap = h('div', { class: 'unit', 'data-unit': wUnit, hidden: true }, custom);
   const sel = h('select', { 'aria-label': t('field.empty') });
-  if (fallback != null) sel.append(h('option', { value: 'default' }, t('empty.opt_default', { label: fallbackLabel || t('empty.default_db'), weight: dec(fallback) })));
-  for (const e of state.empties) sel.append(h('option', { value: e.id }, t(e.verified ? 'empty.opt' : 'empty.opt_ref', { name: e.name, weight: dec(e.weight) })));
+  if (fallback != null) sel.append(h('option', { value: 'default' }, t('empty.opt_default', { label: fallbackLabel || t('empty.default_db'), weight: gr(fallback) })));
+  for (const e of state.empties) sel.append(h('option', { value: e.id }, t(e.verified ? 'empty.opt' : 'empty.opt_ref', { name: e.name, weight: gr(e.weight) })));
   sel.append(h('option', { value: 'custom' }, t('empty.opt_custom')));
   if (emptyId && emptyById(emptyId)) sel.value = emptyId;
   else if (fallback != null && (weight == null || weight === fallback)) sel.value = 'default';
-  else if (weight != null) { sel.value = 'custom'; custom.value = dec(weight); customWrap.hidden = false; }
+  else if (weight != null) { sel.value = 'custom'; custom.value = decWeight(weight); customWrap.hidden = false; }
   else sel.value = state.empties[0]?.id || 'custom';
   const sync = () => { customWrap.hidden = sel.value !== 'custom'; };
   sel.addEventListener('change', sync);
@@ -126,7 +126,7 @@ export function emptySelect({ emptyId, weight, fallback, fallbackLabel }) {
     el: h('div', { class: 'emptysel' }, sel, customWrap), sel, custom,
     weight() {
       if (sel.value === 'default') return fallback;
-      if (sel.value === 'custom') { const n = parseFloat(custom.value.replace(',', '.')); return Number.isFinite(n) ? n : null; }
+      if (sel.value === 'custom') return parseWeight(custom.value);
       return emptyById(sel.value)?.weight ?? null;
     },
     payload() {

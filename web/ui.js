@@ -1,5 +1,6 @@
 // DOM helpers, formatting, the drawn spool, toasts and the spool picker.
 import { t, lang, locale } from './i18n.js';
+import { units, makeFormat } from './units.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -38,12 +39,11 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 
 // Numbers, money and dates in the format of the interface language.
 const nf1 = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-const nfe = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
 export const num = (n) => nf1.format(n);
-export const gr = (n) => (n == null ? '–' : num(n) + ' g');
-export const kg = (n) => nf1.format(n / 1000) + ' kg';
-export const eur = (n) => nfe.format(n);
-export const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + num(Math.abs(n)) + ' g';
+// Weights and money follow the units chosen in the settings (units.js); the stock itself always counts in grams.
+export const { gr, kg, signed, big, money, toG, fromG, wUnit, symbol: moneySymbol } = makeFormat({ locale, ...units });
+// Older name, kept for SpoolCore Pro: it is the chosen currency, not always euro.
+export const eur = money;
 // "84 %" in German, "84%" in English
 export const pct = (n) => t('fmt.percent', { n: num(n) });
 // A number as it is typed into a field: decimal comma in German, decimal point in English.
@@ -64,6 +64,9 @@ export function whenAdded(iso) {
 export const clock = (v) => new Date(v).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 // Accept "812,5" as well as "812.5" in every language: kitchen scales and German keyboards use the comma.
 export const parseNum = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+// A weight typed into a field, in the unit shown next to it, as grams; and grams as such a field shows them.
+export const parseWeight = (v) => toG(parseNum(v));
+export const decWeight = (g) => (g == null ? '' : dec(fromG(g)));
 
 export async function api(method, url, body) {
   let res;

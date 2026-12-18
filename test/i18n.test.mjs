@@ -66,7 +66,7 @@ test('web: every key used in the code is in the dictionary', () => {
 
 test('web: no dictionary entry is left unused', { skip: !HAS_PRO && 'needs pro/' }, () => {
   const { keys, prefixes } = usedKeys([...read('web'), ...read('pro/web')].filter(([f]) => f !== 'i18n.js'), web.DICTS.de,
-    ['finish.', 'pattern.', 'spooltype.']); // looked up by group name in view-neu.js: word('finish', …)
+    ['finish.', 'pattern.', 'spooltype.', 'unit.']); // by group name in view-neu.js (word('finish', …)); unit.* in i18n.js for {wunit}
   for (const m of fs.readFileSync('web/index.html', 'utf8').matchAll(/data-i18n(?:-[a-z-]+)?="([^"]+)"/g)) keys.add(m[1]);
   const unused = Object.keys(web.DICTS.de).filter((k) => !keys.has(k) && !keys.has(k.replace(/\.(one|other)$/, '')) && ![...prefixes].some((p) => k.startsWith(p)));
   assert.deepEqual(unused, []);
@@ -150,4 +150,12 @@ test('the interface language: stored choice first, then the browser, German only
   assert.equal(web.pickLang(null, 'fr-FR'), 'en');
   assert.equal(web.pickLang('xx', 'de-CH'), 'de');
   assert.equal(web.pickLang(undefined, undefined), 'en');
+});
+
+// ---------- the weight unit in texts ----------
+
+test('{wunit} names the weight unit of the device without being passed', () => {
+  assert.equal(web.t('need.amount', null, 'en'), 'Please enter the amount in grams.');
+  assert.equal(web.t('need.amount', null, 'de'), 'Bitte die Menge in Gramm eintragen.');
+  assert.equal(web.t('a11y.gross', undefined, 'en'), 'Weight on the scale in grams');
 });

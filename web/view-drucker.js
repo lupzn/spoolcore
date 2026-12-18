@@ -1,5 +1,5 @@
 // Drucker: what sits in the AMS, which stock spool it is, and the booking log.
-import { h, icon, gr, num, pct, dateTime, clock, parseNum, api, toast, busy, pickSpool, put } from './ui.js';
+import { h, icon, gr, num, pct, dateTime, clock, parseWeight, wUnit, api, toast, busy, pickSpool, put } from './ui.js';
 
 const BLUEPRINT = 'https://github.com/lupzn/spoolcore/blob/main/homeassistant/blueprints/spoolcore.yaml';
 import { t, tn } from './i18n.js';
@@ -103,12 +103,12 @@ export function mount(root) {
     return h('div', { class: 'log-entry' },
       h('div', { class: 'top' }, h('b', {}, e.task), multiPrinter() && e.printer ? h('span', { class: 'muted' }, e.printer) : null, h('time', {}, dateTime(e.endedAt)), h('span', { class: 'tag' + (e.result === 'finish' ? ' ok' : ' low') }, word), e.estimated ? h('span', { class: 'tag' }, t('log.estimated')) : null),
       e.items.length ? e.items.map((it, idx) => {
-        const amount = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'g', 'aria-label': t('log.amount_label'), style: 'width:84px', hidden: it.grams != null });
+        const amount = h('input', { type: 'text', inputmode: 'decimal', placeholder: wUnit, 'aria-label': t('log.amount_label'), style: 'width:84px', hidden: it.grams != null });
         const acts = it.applied
           ? h('button', { class: 'linkbtn quiet', type: 'button', onclick: (ev) => busy(ev.currentTarget, async () => { await api('POST', `/api/log/${e.id}/items/${idx}/undo`); await Promise.all([refreshSpools(), refreshPrinter()]); toast(t('log.undone')); render(); }) }, t('log.undo'))
           : h('span', { class: 'rowline' }, amount, h('button', { class: 'btn small', type: 'button', onclick: async (ev) => {
               const btn = ev.currentTarget;
-              const grams = it.grams ?? parseNum(amount.value);
+              const grams = it.grams ?? parseWeight(amount.value);
               if (!(grams > 0)) { toast(t('need.amount'), { kind: 'bad' }); amount.focus(); return; }
               const id = await pickSpool({ title: t('log.book_from', { amount: gr(grams) }), spools: ranked(null), draw: (x) => drawSpool(x) });
               if (id == null) return;

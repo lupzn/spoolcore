@@ -1,5 +1,5 @@
 // Inventur: weigh spool after spool, see the difference to the book value.
-import { h, gr, num, dec, signed, kg, dateTime, dateOnly, parseNum, api, toast, busy, put } from './ui.js';
+import { h, gr, num, signed, kg, dateTime, dateOnly, parseWeight, decWeight, wUnit, api, toast, busy, put } from './ui.js';
 import { t, tn, tx } from './i18n.js';
 import { state, stock, putSpool, drawSpool, titleOf, nameOf, subOf, topBrand } from './core.js';
 
@@ -47,11 +47,11 @@ export function mount(root) {
 
     const rows = list.map((sp) => {
       const it = inv.items[sp.id];
-      const input = h('input', { type: 'text', inputmode: 'decimal', placeholder: t('inv.scale_ph'), 'aria-label': t('inv.weight_label', { name: titleOf(sp) }), value: it ? dec(it.gross) : '', disabled: sp.emptyWeight == null });
+      const input = h('input', { type: 'text', inputmode: 'decimal', placeholder: t('inv.scale_ph'), 'aria-label': t('inv.weight_label', { name: titleOf(sp) }), value: it ? decWeight(it.gross) : '', disabled: sp.emptyWeight == null });
       const btn = h('button', { class: 'btn small', type: 'submit', disabled: sp.emptyWeight == null }, it ? t('inv.reweigh') : t('inv.book'));
       const form = h('form', { class: 'row inv-row' + (it ? ' is-done' : ''), onsubmit: (e) => {
         e.preventDefault();
-        const g = parseNum(input.value);
+        const g = parseWeight(input.value);
         if (g == null) { input.focus(); return; }
         busy(btn, async () => {
           const before = sp.remaining;
@@ -68,7 +68,7 @@ export function mount(root) {
         h('div', {}, h('a', { class: 'nm', href: '#/spule/' + sp.id, style: 'color:inherit;text-decoration:none' }, nameOf(sp)), h('div', { class: 'vm' }, [subOf(sp), '#' + sp.id, sp.location].filter(Boolean).join(' · '))),
         h('div', { class: 'soll' }, tx('inv.book_value', { value: h('b', {}, gr(it ? it.before : sp.remaining)) }),
           sp.emptyWeight != null ? ' · ' + t('inv.empty_is', { weight: gr(sp.emptyWeight) }) : h('span', { class: 'err' }, ' · ' + t('inv.empty_missing'))),
-        h('div', { class: 'unit', 'data-unit': 'g' }, input),
+        h('div', { class: 'unit', 'data-unit': wUnit }, input),
         it ? h('div', { class: 'delta', title: t('inv.delta_title') }, h('b', {}, gr(it.after)), ' ', h('span', { class: 'muted' }, signed(it.after - it.before))) : btn);
       if (it) form.append(h('button', { type: 'submit', hidden: true }));
       return form;

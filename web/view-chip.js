@@ -1,6 +1,6 @@
 // Chip: what the Android app shows after reading the NFC chip of a Bambu Lab roll.
 // The native side calls window.__lupznTag(payload); this view asks the server which spool that is.
-import { h, icon, gr, num, pct, api, toast, busy, put, spoolEl, pickSpool } from './ui.js';
+import { h, icon, gr, pct, api, toast, busy, put, spoolEl, pickSpool } from './ui.js';
 import { state, refreshSpools, drawSpool, nameOf, subOf, isOpened, isLow, slotName, topBrand } from './core.js';
 import { t, tn, tx, lang, hasText, DICTS } from './i18n.js';
 
@@ -50,7 +50,7 @@ export async function onTag(payload) {
   if (last === mine) redraw();
 }
 
-const fill = (sp) => t('chip.fill', { rest: num(sp.remaining), net: num(sp.net), percent: pct(Math.round((sp.remaining / (sp.net || 1)) * 100)) });
+const fill = (sp) => t('chip.fill', { rest: gr(sp.remaining), net: gr(sp.net), percent: pct(Math.round((sp.remaining / (sp.net || 1)) * 100)) });
 
 export function mount(root) {
   const again = () => render();
